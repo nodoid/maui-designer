@@ -16,11 +16,11 @@ Licence: **DILLIGAF** (see [LICENSE](LICENSE))
 - MAUI-only toolbox with 48 controls and layouts.
 - Property grid with validation for the selected control.
 - `Command` and `CommandParameter` boxes for controls that use them (`Button`, `ImageButton`, `SearchBar`, and `RefreshView`).
-- Events and commands tab for the selected control (for example `Clicked` and `Command`).
+- Events and commands tab for the selected control. It shows `Clicked`, `Command`, `CommandParameter`, and other event rows. A removed event or command row stays visible and empty.
 - Code-behind boilerplate in the `.xaml.cs` file for events and commands. The designer adds handler methods and `ICommand` properties in a marked block. The designer removes them when the event or command is removed.
 - Outline view of the page tree.
 - XAML source pane under the canvas, with a XAML toolbar button to show or hide it.
-- Undo, redo, delete, and save back to the `.xaml` file.
+- Changes write back to the `.xaml` file automatically. Undo, redo, delete, and the Save button are still available.
 - Implicit MAUI namespaces are supported (`x:Class` without an `xmlns` line).
 
 ## Requirements
@@ -106,7 +106,7 @@ The Rider build needs Rider at `/Applications/Rider.app` (macOS) or set
 
 ## Tests and coverage
 
-The xunit test project is `tests/MauiDesigner.Core.Tests`. It has 244 tests and
+The xunit test project is `tests/MauiDesigner.Core.Tests`. It has 245 tests and
 enforces 100% line coverage for `MauiDesigner.Core` with coverlet.
 
 ```bash

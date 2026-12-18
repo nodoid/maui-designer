@@ -183,6 +183,7 @@ public sealed class DesignerSession
         XamlElement parent = RequireElement(request.ParentId);
         XamlElement element = Document.InsertElement(parent, request.TypeName, request.Index);
         GetId(element);
+        SaveAfterChange();
         return DesignerResponse.Ok(Serialize(GetState()));
     }
 
@@ -196,6 +197,7 @@ public sealed class DesignerSession
         }
 
         CodeBehindGenerator.Generate(Document);
+        SaveAfterChange();
         return DesignerResponse.Ok(Serialize(GetState()));
     }
 
@@ -209,6 +211,7 @@ public sealed class DesignerSession
             return DesignerResponse.Fail("The element cannot be moved to that position.");
         }
 
+        SaveAfterChange();
         return DesignerResponse.Ok(Serialize(GetState()));
     }
 
@@ -230,6 +233,7 @@ public sealed class DesignerSession
         string? oldValue = element.GetAttribute(attributeName);
         Document.SetProperty(element, request.Name, request.Value);
         CodeBehindGenerator.Sync(Document, attributeName, oldValue, request.Value);
+        SaveAfterChange();
         return DesignerResponse.Ok(Serialize(GetState()));
     }
 
@@ -247,6 +251,7 @@ public sealed class DesignerSession
         XamlElement element = RequireElement(request.ElementId);
         Document.Select(element);
         _surface.MoveSelected(request.Dx, request.Dy);
+        SaveAfterChange();
         return DesignerResponse.Ok(Serialize(GetState()));
     }
 
@@ -256,6 +261,7 @@ public sealed class DesignerSession
         XamlElement element = RequireElement(request.ElementId);
         Document.Select(element);
         _surface.ResizeSelected(request.Width, request.Height);
+        SaveAfterChange();
         return DesignerResponse.Ok(Serialize(GetState()));
     }
 
@@ -271,6 +277,7 @@ public sealed class DesignerSession
     {
         Document.Undo();
         CodeBehindGenerator.Generate(Document);
+        SaveAfterChange();
         return DesignerResponse.Ok(Serialize(GetState()));
     }
 
@@ -278,7 +285,16 @@ public sealed class DesignerSession
     {
         Document.Redo();
         CodeBehindGenerator.Generate(Document);
+        SaveAfterChange();
         return DesignerResponse.Ok(Serialize(GetState()));
+    }
+
+    private void SaveAfterChange()
+    {
+        if (!string.IsNullOrWhiteSpace(Document.FilePath))
+        {
+            Document.Save();
+        }
     }
 
     private DesignerResponse GetProperties(string? payload)

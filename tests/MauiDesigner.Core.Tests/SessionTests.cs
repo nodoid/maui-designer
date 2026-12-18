@@ -94,7 +94,7 @@ public class DesignerSessionTests
     [Fact]
     public void Handle_InsertRemoveAndMoveElements()
     {
-        DesignerSession session = OpenSession(out _, out DesignerState initial);
+        DesignerSession session = OpenSession(out string path, out DesignerState initial);
         string stackId = initial.Root.Children[0].Id;
 
         DesignerState inserted = State(session.Handle(new DesignerMessage(
@@ -104,7 +104,8 @@ public class DesignerSessionTests
         Assert.Equal("Entry", entry.TypeName);
         Assert.Equal(entry.Id, inserted.SelectedId);
         Assert.True(inserted.CanUndo);
-        Assert.True(inserted.IsDirty);
+        Assert.False(inserted.IsDirty);
+        Assert.Contains("Entry", File.ReadAllText(path));
 
         DesignerState moved = State(session.Handle(new DesignerMessage(
             DesignerMessageId.MoveElement,
@@ -145,6 +146,8 @@ public class DesignerSessionTests
             DesignerMessageId.SetProperty,
             Payload: Payload(new SetPropertyRequest(labelId, "Text", "Changed")))));
         Assert.Equal("Changed", updated.Root.Children[0].Children[0].Properties["Text"]);
+        Assert.False(updated.IsDirty);
+        Assert.Contains("Changed", File.ReadAllText(updated.FilePath!));
 
         DesignerResponse invalid = session.Handle(new DesignerMessage(
             DesignerMessageId.SetProperty,
@@ -244,6 +247,21 @@ public class DesignerSessionTests
             DesignerMessageId.SaveDocument,
             Payload: Payload(new SaveDocumentRequest(null)))).Success);
         Assert.Contains("Again", File.ReadAllText(newPath));
+    }
+
+    [Fact]
+    public void Handle_SetPropertyOnUntitledDocument_DoesNotSave()
+    {
+        DesignerSession session = new(DesignerDocument.CreateNew());
+        DesignerState initial = session.GetState();
+
+        DesignerState updated = State(session.Handle(new DesignerMessage(
+            DesignerMessageId.SetProperty,
+            Payload: Payload(new SetPropertyRequest(initial.Root.Id, "Title", "Unsaved")))));
+
+        Assert.Equal("Unsaved", updated.Root.Properties["Title"]);
+        Assert.True(updated.IsDirty);
+        Assert.Null(updated.FilePath);
     }
 
     [Fact]

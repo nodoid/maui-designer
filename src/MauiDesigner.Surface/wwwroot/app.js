@@ -33,6 +33,15 @@
     return 'transparent';
   }
 
+  function blurOnEnter(input) {
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        input.blur();
+      }
+    });
+  }
+
   function showToast(message, info) {
     const toast = $('toast');
     toast.textContent = message;
@@ -537,9 +546,10 @@
   }
 
   const EVENT_NAMES = /^(Clicked|Tapped|DoubleTapped|TextChanged|Completed|EntryCompleted|SelectionChanged|CheckedChanged|Toggled|ValueChanged|DateSelected|TimeSelected|Appearing|Disappearing|Navigating|Navigated|Loaded|Unloaded|SizeChanged|Focused|Unfocused|ItemTapped|ItemSelected|DragStarting|DropCompleted|DragOver|DragLeave|PropertyChanged|ChildAdded|ChildRemoved|Scrolled|Zoomed|PanUpdated|PinchUpdated|Swiped)$/i;
+  const rememberedEvents = new Map();
 
-  function isEventOrCommand(name) {
-    return EVENT_NAMES.test(name) || /Command(Parameter)?$/.test(name);
+  function isCommandName(name) {
+    return name.endsWith('Command') || name.endsWith('CommandParameter');
   }
 
   function renderEvents(node) {
@@ -549,19 +559,46 @@
     info.className = 'selection-info';
     info.innerHTML = `<strong>${escapeHtml(node.typeName)}</strong>${node.name ? ' · ' + escapeHtml(node.name) : ''}`;
     box.appendChild(info);
-    const entries = Object.entries(node.properties).filter(([name]) => isEventOrCommand(name));
     const header = document.createElement('div');
     header.className = 'prop-category';
     header.textContent = 'Events and commands';
     box.appendChild(header);
-    if (!entries.length) {
+
+    const rows = [];
+    const seen = new Set();
+    const addRow = (name) => {
+      if (seen.has(name)) return;
+      seen.add(name);
+      rows.push([name, node.properties[name] ?? '']);
+    };
+
+    const remembered = rememberedEvents.get(node.id) || new Set();
+    for (const [name, value] of Object.entries(node.properties)) {
+      if (EVENT_NAMES.test(name)) {
+        remembered.add(name);
+        addRow(name);
+      }
+    }
+    rememberedEvents.set(node.id, remembered);
+    for (const name of remembered) addRow(name);
+
+    const commandNames = new Set();
+    for (const descriptor of state.properties) {
+      if (isCommandName(descriptor.name)) commandNames.add(descriptor.name);
+    }
+    for (const name of Object.keys(node.properties)) {
+      if (isCommandName(name)) commandNames.add(name);
+    }
+    for (const name of commandNames) addRow(name);
+
+    if (!rows.length) {
       const empty = document.createElement('div');
       empty.className = 'event-empty';
       empty.textContent = 'No events or commands on this element.';
       box.appendChild(empty);
       return;
     }
-    for (const [name, value] of entries) {
+    for (const [name, value] of rows) {
       const row = document.createElement('div');
       row.className = 'prop-row event-row';
       const label = document.createElement('label');
@@ -575,6 +612,7 @@
       input.addEventListener('change', () => {
         sendControl('/api/property', { elementId: node.id, name, value: input.value.trim() });
       });
+      blurOnEnter(input);
       row.appendChild(input);
       box.appendChild(row);
     }
@@ -629,6 +667,7 @@
       wrap.appendChild(input);
       row.appendChild(wrap);
       input.addEventListener('change', () => sendControl('/api/property', { elementId: node.id, name: descriptor.name, value: input.value.trim() }));
+      blurOnEnter(input);
       return row;
     } else {
       input = document.createElement('input');
@@ -642,6 +681,7 @@
       const newValue = descriptor.kind === 'Bool' ? (input.checked ? 'True' : 'False') : input.value.trim();
       sendControl('/api/property', { elementId: node.id, name: descriptor.name, value: newValue });
     });
+    blurOnEnter(input);
     return row;
   }
 
