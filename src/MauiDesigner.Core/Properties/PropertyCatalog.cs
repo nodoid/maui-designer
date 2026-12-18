@@ -75,6 +75,8 @@ public static class PropertyCatalog
             P("BorderColor", PropertyKind.Color, "Transparent", "Appearance"),
             P("BorderWidth", PropertyKind.Number, "0", "Appearance"),
             P("ImageSource", PropertyKind.ImageSource, "", "Content"),
+            P("Command", PropertyKind.Command, "", "Commands"),
+            P("CommandParameter", PropertyKind.String, "", "Commands"),
         ],
         ["Entry"] =
         [
@@ -99,7 +101,8 @@ public static class PropertyCatalog
         [
             P("Text", PropertyKind.String, "", "Content"),
             P("Placeholder", PropertyKind.String, "Search", "Content"),
-            P("SearchCommand", PropertyKind.Command, "", "Behavior"),
+            P("SearchCommand", PropertyKind.Command, "", "Commands"),
+            P("SearchCommandParameter", PropertyKind.String, "", "Commands"),
         ],
         ["Image"] =
         [
@@ -113,6 +116,8 @@ public static class PropertyCatalog
             P("Aspect", PropertyKind.Enum, "AspectFit", "Appearance", "AspectFit", "AspectFill", "Fill", "None"),
             P("CornerRadius", PropertyKind.Number, "0", "Appearance"),
             P("Padding", PropertyKind.Thickness, "0", "Layout"),
+            P("Command", PropertyKind.Command, "", "Commands"),
+            P("CommandParameter", PropertyKind.String, "", "Commands"),
         ],
         ["CheckBox"] =
         [
@@ -192,6 +197,8 @@ public static class PropertyCatalog
         [
             P("IsRefreshing", PropertyKind.Bool, "False", "Behavior"),
             P("RefreshColor", PropertyKind.Color, "CornflowerBlue", "Appearance"),
+            P("Command", PropertyKind.Command, "", "Commands"),
+            P("CommandParameter", PropertyKind.String, "", "Commands"),
         ],
         ["SwipeView"] =
         [

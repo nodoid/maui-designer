@@ -3,7 +3,7 @@
 The `dist/` folder holds the ready-to-install packages:
 
 - `MauiDesigner.Rider-1.0.0.zip` — JetBrains Rider plugin.
-- `MauiDesigner.Vsix.vsix` — Visual Studio 2026 extension (version 1.0.2).
+- `MauiDesigner.Vsix.vsix` — Visual Studio 2026 extension (version 1.0.3).
 
 ## Install in Rider (macOS or Linux)
 

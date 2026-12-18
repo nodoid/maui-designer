@@ -16,6 +16,10 @@
       <button id="btn-save" class="primary" title="Save the XAML file">Save</button>
       <button id="btn-xaml" class="active" title="Show or hide the XAML source">XAML</button>
     </div>
+    <div class="group narrow-only">
+      <button id="btn-toolbox" title="Show or hide the toolbox">Toolbox</button>
+      <button id="btn-inspector" title="Show or hide the properties and outline">Inspector</button>
+    </div>
     <div class="group">
       <label class="device-label">Device
         <select id="device">
@@ -54,6 +58,7 @@
       <div class="tabs">
         <button class="tab active" data-tab="properties">Properties</button>
         <button class="tab" data-tab="outline">Outline</button>
+        <button class="tab" data-tab="events">Events</button>
         <button class="tab" data-tab="xaml">XAML</button>
       </div>
       <div id="tab-properties" class="tab-body active">
@@ -62,6 +67,9 @@
       </div>
       <div id="tab-outline" class="tab-body">
         <div id="outline" class="outline"></div>
+      </div>
+      <div id="tab-events" class="tab-body">
+        <div id="events" class="properties"></div>
       </div>
       <div id="tab-xaml" class="tab-body">
         <textarea id="xaml-editor" class="xaml-editor" spellcheck="false" readonly></textarea>

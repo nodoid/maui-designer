@@ -259,9 +259,31 @@
         el.style.background = cssColor(p.Color || 'CornflowerBlue');
         break;
       case 'Image':
-      case 'ImageButton':
-        el.innerHTML = '<span class="icon">🖼</span><span>' + escapeHtml(p.Source || 'image') + '</span>';
+      case 'ImageButton': {
+        const source = (p.Source || '').trim();
+        const placeholder = '<span class="icon">🖼</span><span>' + escapeHtml(source || 'image') + '</span>';
+        if (!source || source.startsWith('{')) {
+          el.innerHTML = placeholder;
+          break;
+        }
+        const img = document.createElement('img');
+        img.className = 'el-image-img';
+        img.alt = source;
+        const aspect = p.Aspect || 'AspectFit';
+        img.style.objectFit = aspect === 'AspectFill' ? 'cover' : aspect === 'Fill' ? 'fill' : aspect === 'None' ? 'none' : 'contain';
+        img.addEventListener('load', () => {
+          el.style.background = 'transparent';
+          el.style.border = 'none';
+          el.style.padding = '0';
+        });
+        img.addEventListener('error', () => {
+          el.innerHTML = placeholder;
+        });
+        img.src = '/api/image?source=' + encodeURIComponent(source);
+        el.innerHTML = '';
+        el.appendChild(img);
         break;
+      }
       case 'WebView':
         el.textContent = '🌐 ' + (p.Source || 'WebView');
         break;
@@ -481,9 +503,9 @@
     const info = $('selection-info');
     box.innerHTML = '';
     info.innerHTML = '';
-    if (!state) return;
+    if (!state) { $('events').innerHTML = ''; return; }
     const node = nodes.get(state.selectedId);
-    if (!node) { info.textContent = 'Nothing selected'; return; }
+    if (!node) { info.textContent = 'Nothing selected'; $('events').innerHTML = ''; return; }
 
     info.innerHTML = `<strong>${escapeHtml(node.typeName)}</strong>${node.name ? ' · ' + escapeHtml(node.name) : ''}
       <div class="prop-row" style="margin-top:8px">
@@ -509,6 +531,52 @@
       for (const descriptor of descriptors) {
         box.appendChild(createPropertyRow(node, descriptor));
       }
+    }
+
+    renderEvents(node);
+  }
+
+  const EVENT_NAMES = /^(Clicked|Tapped|DoubleTapped|TextChanged|Completed|EntryCompleted|SelectionChanged|CheckedChanged|Toggled|ValueChanged|DateSelected|TimeSelected|Appearing|Disappearing|Navigating|Navigated|Loaded|Unloaded|SizeChanged|Focused|Unfocused|ItemTapped|ItemSelected|DragStarting|DropCompleted|DragOver|DragLeave|PropertyChanged|ChildAdded|ChildRemoved|Scrolled|Zoomed|PanUpdated|PinchUpdated|Swiped)$/i;
+
+  function isEventOrCommand(name) {
+    return EVENT_NAMES.test(name) || /Command(Parameter)?$/.test(name);
+  }
+
+  function renderEvents(node) {
+    const box = $('events');
+    box.innerHTML = '';
+    const info = document.createElement('div');
+    info.className = 'selection-info';
+    info.innerHTML = `<strong>${escapeHtml(node.typeName)}</strong>${node.name ? ' · ' + escapeHtml(node.name) : ''}`;
+    box.appendChild(info);
+    const entries = Object.entries(node.properties).filter(([name]) => isEventOrCommand(name));
+    const header = document.createElement('div');
+    header.className = 'prop-category';
+    header.textContent = 'Events and commands';
+    box.appendChild(header);
+    if (!entries.length) {
+      const empty = document.createElement('div');
+      empty.className = 'event-empty';
+      empty.textContent = 'No events or commands on this element.';
+      box.appendChild(empty);
+      return;
+    }
+    for (const [name, value] of entries) {
+      const row = document.createElement('div');
+      row.className = 'prop-row event-row';
+      const label = document.createElement('label');
+      label.textContent = name;
+      label.title = name;
+      row.appendChild(label);
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = value;
+      input.placeholder = 'Handler or command';
+      input.addEventListener('change', () => {
+        sendControl('/api/property', { elementId: node.id, name, value: input.value.trim() });
+      });
+      row.appendChild(input);
+      box.appendChild(row);
     }
   }
 
@@ -608,6 +676,21 @@
   }
   xamlButton.addEventListener('click', () => setXamlVisible(xamlPane.classList.contains('hidden')));
   $('btn-xaml-hide').addEventListener('click', () => setXamlVisible(false));
+
+  const toolboxPanel = document.querySelector('.toolbox-panel');
+  const inspectorPanel = document.querySelector('.inspector-panel');
+  function setPanelVisible(panel, button, visible) {
+    panel.classList.toggle('open', visible);
+    button.classList.toggle('active', visible);
+    if (visible) {
+      const otherPanel = panel === toolboxPanel ? inspectorPanel : toolboxPanel;
+      const otherButton = panel === toolboxPanel ? $('btn-inspector') : $('btn-toolbox');
+      otherPanel.classList.remove('open');
+      otherButton.classList.remove('active');
+    }
+  }
+  $('btn-toolbox').addEventListener('click', () => setPanelVisible(toolboxPanel, $('btn-toolbox'), !toolboxPanel.classList.contains('open')));
+  $('btn-inspector').addEventListener('click', () => setPanelVisible(inspectorPanel, $('btn-inspector'), !inspectorPanel.classList.contains('open')));
 
   $('toolbox-search').addEventListener('input', renderToolbox);
   $('btn-undo').addEventListener('click', () => sendControl('/api/undo', {}));

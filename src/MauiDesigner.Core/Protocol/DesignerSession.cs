@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using MauiDesigner.Core.CodeGen;
 using MauiDesigner.Core.Document;
 using MauiDesigner.Core.Interaction;
 using MauiDesigner.Core.Layout;
@@ -194,6 +195,7 @@ public sealed class DesignerSession
             return DesignerResponse.Fail("The root element cannot be removed.");
         }
 
+        CodeBehindGenerator.Generate(Document);
         return DesignerResponse.Ok(Serialize(GetState()));
     }
 
@@ -224,7 +226,10 @@ public sealed class DesignerSession
             }
         }
 
+        string attributeName = request.Name == "Name" ? "x:Name" : request.Name;
+        string? oldValue = element.GetAttribute(attributeName);
         Document.SetProperty(element, request.Name, request.Value);
+        CodeBehindGenerator.Sync(Document, attributeName, oldValue, request.Value);
         return DesignerResponse.Ok(Serialize(GetState()));
     }
 
@@ -265,12 +270,14 @@ public sealed class DesignerSession
     private DesignerResponse Undo()
     {
         Document.Undo();
+        CodeBehindGenerator.Generate(Document);
         return DesignerResponse.Ok(Serialize(GetState()));
     }
 
     private DesignerResponse Redo()
     {
         Document.Redo();
+        CodeBehindGenerator.Generate(Document);
         return DesignerResponse.Ok(Serialize(GetState()));
     }
 

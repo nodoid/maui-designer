@@ -41,6 +41,22 @@ app.MapGet("/api/toolbox", () =>
     IReadOnlyList<ToolboxItemDto> toolbox = holder.Session?.GetToolbox() ?? [];
     return Results.Json(new { toolbox }, JsonOptions);
 });
+app.MapGet("/api/image", (string? source) =>
+{
+    string? xamlPath = holder.Session?.Document.FilePath;
+    if (string.IsNullOrWhiteSpace(source) || string.IsNullOrWhiteSpace(xamlPath))
+    {
+        return Results.NotFound();
+    }
+
+    string? imagePath = ResolveImagePath(xamlPath, source);
+    if (imagePath is null)
+    {
+        return Results.NotFound();
+    }
+
+    return Results.File(imagePath, GetImageContentType(imagePath));
+});
 app.MapGet("/api/snaplines", () => Dispatch(holder, DesignerMessageId.GetSnapLines));
 
 app.MapPost("/api/open", (OpenDocumentRequest request) => Dispatch(holder, DesignerMessageId.OpenDocument, request));
@@ -119,6 +135,120 @@ static string? GetArg(string[] arguments, string name)
 {
     int index = Array.IndexOf(arguments, name);
     return index >= 0 && index + 1 < arguments.Length ? arguments[index + 1] : null;
+}
+
+static string? ResolveImagePath(string xamlPath, string source)
+{
+    string trimmed = source.Trim();
+    if (trimmed.Length == 0
+        || trimmed.StartsWith('{')
+        || trimmed.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+        || trimmed.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+    {
+        return null;
+    }
+
+    trimmed = trimmed.Replace('\\', '/');
+    string fileName = Path.GetFileName(trimmed);
+    if (string.IsNullOrEmpty(fileName) || !IsImageExtension(Path.GetExtension(fileName)))
+    {
+        return null;
+    }
+
+    string? xamlDirectory = Path.GetDirectoryName(xamlPath);
+    if (string.IsNullOrEmpty(xamlDirectory))
+    {
+        return null;
+    }
+
+    string projectDirectory = FindProjectDirectory(xamlDirectory) ?? xamlDirectory;
+    List<string> candidates =
+    [
+        Path.Combine(xamlDirectory, trimmed),
+        Path.Combine(projectDirectory, trimmed),
+        Path.Combine(projectDirectory, "Resources", "Images", trimmed),
+        Path.Combine(projectDirectory, "Resources", "Images", fileName),
+        Path.Combine(projectDirectory, "Resources", "Raw", fileName),
+        Path.Combine(xamlDirectory, "Resources", "Images", fileName),
+    ];
+
+    foreach (string candidate in candidates)
+    {
+        string fullPath = Path.GetFullPath(candidate);
+        if (!IsUnderDirectory(fullPath, projectDirectory) && !IsUnderDirectory(fullPath, xamlDirectory))
+        {
+            continue;
+        }
+
+        if (File.Exists(fullPath))
+        {
+            return fullPath;
+        }
+    }
+
+    try
+    {
+        foreach (string file in Directory.EnumerateFiles(projectDirectory, fileName, SearchOption.AllDirectories))
+        {
+            string relative = Path.GetRelativePath(projectDirectory, file);
+            string firstSegment = relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)[0];
+            if (firstSegment is "bin" or "obj" or ".git" or ".vs" or ".idea")
+            {
+                continue;
+            }
+
+            return file;
+        }
+    }
+    catch (Exception)
+    {
+        // An unreadable project folder is treated as image not found.
+    }
+
+    return null;
+}
+
+static string? FindProjectDirectory(string startDirectory)
+{
+    DirectoryInfo? current = new DirectoryInfo(startDirectory);
+    while (current is not null)
+    {
+        if (current.EnumerateFiles("*.csproj").Any())
+        {
+            return current.FullName;
+        }
+
+        current = current.Parent;
+    }
+
+    return null;
+}
+
+static bool IsUnderDirectory(string path, string directory)
+{
+    string prefix = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+        + Path.DirectorySeparatorChar;
+    return path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+}
+
+static bool IsImageExtension(string extension)
+{
+    return extension.ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".gif" or ".bmp" or ".svg" or ".webp" or ".ico";
+}
+
+static string GetImageContentType(string path)
+{
+    return Path.GetExtension(path).ToLowerInvariant() switch
+    {
+        ".png" => "image/png",
+        ".jpg" or ".jpeg" => "image/jpeg",
+        ".gif" => "image/gif",
+        ".bmp" => "image/bmp",
+        ".svg" => "image/svg+xml",
+        ".webp" => "image/webp",
+        ".ico" => "image/x-icon",
+        _ => "application/octet-stream",
+    };
 }
 
 public partial class Program

@@ -12,11 +12,14 @@ Licence: **DILLIGAF** (see [LICENSE](LICENSE))
 
 ## Features
 
-- Live layout canvas for MAUI `ContentPage` XAML.
+- Live layout canvas for MAUI `ContentPage` XAML. It shows project images from `Resources/Images`.
 - MAUI-only toolbox with 48 controls and layouts.
 - Property grid with validation for the selected control.
+- `Command` and `CommandParameter` boxes for controls that use them (`Button`, `ImageButton`, `SearchBar`, and `RefreshView`).
+- Events and commands tab for the selected control (for example `Clicked` and `Command`).
+- Code-behind boilerplate in the `.xaml.cs` file for events and commands. The designer adds handler methods and `ICommand` properties in a marked block. The designer removes them when the event or command is removed.
 - Outline view of the page tree.
-- XAML source view.
+- XAML source pane under the canvas, with a XAML toolbar button to show or hide it.
 - Undo, redo, delete, and save back to the `.xaml` file.
 - Implicit MAUI namespaces are supported (`x:Class` without an `xmlns` line).
 
@@ -32,7 +35,7 @@ Licence: **DILLIGAF** (see [LICENSE](LICENSE))
 Ready-to-install packages are in `dist/`:
 
 - `dist/MauiDesigner.Rider-1.0.0.zip`
-- `dist/MauiDesigner.Vsix.vsix` (version 1.0.2)
+- `dist/MauiDesigner.Vsix.vsix` (version 1.0.3)
 
 ### Rider
 
@@ -103,7 +106,7 @@ The Rider build needs Rider at `/Applications/Rider.app` (macOS) or set
 
 ## Tests and coverage
 
-The xunit test project is `tests/MauiDesigner.Core.Tests`. It has 212 tests and
+The xunit test project is `tests/MauiDesigner.Core.Tests`. It has 244 tests and
 enforces 100% line coverage for `MauiDesigner.Core` with coverlet.
 
 ```bash
