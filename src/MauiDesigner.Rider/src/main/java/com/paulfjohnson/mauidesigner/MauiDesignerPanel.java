@@ -1,0 +1,102 @@
+package com.paulfjohnson.mauidesigner;
+
+import com.intellij.openapi.Disposable;
+import com.intellij.openapi.application.ApplicationManager;
+import com.intellij.openapi.fileEditor.FileEditorManager;
+import com.intellij.openapi.project.Project;
+import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.ui.components.JBLabel;
+import com.intellij.ui.jcef.JBCefApp;
+import com.intellij.ui.jcef.JBCefBrowser;
+
+import javax.swing.JButton;
+import javax.swing.JPanel;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.io.IOException;
+
+/** Tool window content: an embedded browser that hosts the MAUI Designer surface. */
+public final class MauiDesignerPanel extends JPanel implements Disposable {
+    private final Project project;
+    private final JBLabel status;
+    private final JBCefBrowser browser;
+
+    public MauiDesignerPanel(Project project) {
+        super(new BorderLayout());
+        this.project = project;
+        this.status = new JBLabel("Ready");
+
+        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton openButton = new JButton("Open current XAML");
+        openButton.addActionListener(event -> openActiveFile());
+        toolbar.add(openButton);
+        toolbar.add(status);
+        add(toolbar, BorderLayout.NORTH);
+
+        if (!JBCefApp.isSupported()) {
+            browser = null;
+            add(new JBLabel("JCEF is not available in this Rider installation."), BorderLayout.CENTER);
+            return;
+        }
+
+        browser = new JBCefBrowser();
+        browser.loadHTML("""
+            <html><body style='font-family:-apple-system,Segoe UI,sans-serif;padding:24px;color:#333'>
+            <h2>MAUI Designer</h2>
+            <p>Open a .xaml file and choose <b>Tools | Open MAUI Designer</b>.</p>
+            </body></html>
+            """);
+        add(browser.getComponent(), BorderLayout.CENTER);
+    }
+
+    public void openFile(String path) {
+        if (browser == null) {
+            status.setText("JCEF is not available");
+            return;
+        }
+
+        status.setText("Starting surface...");
+        ApplicationManager.getApplication().executeOnPooledThread(() -> {
+            try {
+                String url = MauiDesignerServer.INSTANCE.open(path);
+                ApplicationManager.getApplication().invokeLater(() -> {
+                    browser.loadURL(url);
+                    status.setText("Designer ready");
+                });
+            } catch (IOException exception) {
+                ApplicationManager.getApplication().invokeLater(() -> {
+                    status.setText("Failed to start");
+                    browser.loadHTML("<html><body style='font-family:sans-serif;padding:24px;color:#a33'>"
+                        + "<h2>MAUI Designer failed to start</h2><pre>"
+                        + escapeHtml(exception.getMessage())
+                        + "</pre></body></html>");
+                });
+            }
+        });
+    }
+
+    private void openActiveFile() {
+        VirtualFile[] files = FileEditorManager.getInstance(project).getSelectedFiles();
+        for (VirtualFile file : files) {
+            if (MauiDesignerToolWindowFactory.isXaml(file)) {
+                openFile(file.getPath());
+                return;
+            }
+        }
+        status.setText("Open a .xaml file first");
+    }
+
+    private static String escapeHtml(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    @Override
+    public void dispose() {
+        if (browser != null) {
+            browser.dispose();
+        }
+    }
+}

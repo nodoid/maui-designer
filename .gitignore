@@ -1,0 +1,42 @@
+# Build output
+bin/
+obj/
+tools/
+artifacts/
+*.user
+*.suo
+*.vsix
+!dist/*.vsix
+*.nupkg
+*.binlog
+
+# .NET
+.vs/
+TestResults/
+coverage/
+coverage.*
+*.coverage
+*.coveragexml
+
+# Gradle / IntelliJ
+.gradle/
+build/
+out/
+.idea/
+*.iml
+
+# Rider plugin sandbox
+src/MauiDesigner.Rider/.intellijPlatform/
+src/MauiDesigner.Rider/sandbox/
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+
+# Rider plugin surface payload (built from MauiDesigner.Surface)
+src/MauiDesigner.Rider/surface/
+
+# VSIX surface payload (built from MauiDesigner.Surface)
+src/MauiDesigner.Vsix/surface/

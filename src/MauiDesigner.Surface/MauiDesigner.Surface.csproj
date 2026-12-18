@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>MauiDesigner.Surface</RootNamespace>
+    <AssemblyName>MauiDesigner.Surface</AssemblyName>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MauiDesigner.Core\MauiDesigner.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,648 @@
+(function () {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const surface = $('surface');
+  const frame = $('device-frame');
+  const emptyState = $('empty-state');
+
+  let state = null;
+  let nodes = new Map();
+  let parents = new Map();
+  let toolboxByType = new Map();
+  let toolboxRendered = false;
+  let toastTimer = null;
+
+  const CONTAINER_TYPES = new Set([
+    'ContentPage', 'TabbedPage', 'FlyoutPage', 'NavigationPage', 'Shell',
+    'VerticalStackLayout', 'HorizontalStackLayout', 'Grid', 'AbsoluteLayout',
+    'FlexLayout', 'ScrollView', 'Border', 'ContentView', 'Frame', 'StackLayout',
+    'RefreshView', 'SwipeView',
+  ]);
+
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function cssColor(value) {
+    if (!value) return 'transparent';
+    const trimmed = String(value).trim();
+    if (/^#[0-9a-fA-F]{3,8}$/.test(trimmed) || /^[a-zA-Z]+$/.test(trimmed)) return trimmed;
+    return 'transparent';
+  }
+
+  function showToast(message, info) {
+    const toast = $('toast');
+    toast.textContent = message;
+    toast.className = 'toast' + (info ? ' info' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+  }
+
+  async function post(path, body) {
+    const response = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body ?? {}),
+    });
+    const text = await response.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = { success: false, error: text || response.statusText }; }
+    if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+    return data;
+  }
+
+  function indexNode(node, parentId) {
+    nodes.set(node.id, node);
+    parents.set(node.id, parentId);
+    for (const child of node.children) indexNode(child, node.id);
+  }
+
+  function applyState(newState) {
+    state = newState;
+    nodes = new Map();
+    parents = new Map();
+    indexNode(state.root, null);
+    toolboxByType = new Map(state.toolbox.map((item) => [item.typeName, item]));
+    if (!toolboxRendered) { renderToolbox(); toolboxRendered = true; }
+    updateToolbar();
+    renderCanvas();
+    renderProperties();
+    renderOutline();
+    renderXaml();
+
+    const size = `${Math.round(state.viewportWidth)}x${Math.round(state.viewportHeight)}`;
+    const device = $('device');
+    if ([...device.options].some((option) => option.value === size)) device.value = size;
+  }
+
+  async function sendControl(path, body) {
+    try {
+      const response = await post(path, body);
+      if (!response.success) { showToast(response.error || 'Request failed'); return false; }
+      if (response.payload) {
+        try {
+          const parsed = JSON.parse(response.payload);
+          if (parsed && parsed.root) applyState(parsed);
+        } catch { /* not a state payload */ }
+      }
+      return true;
+    } catch (error) {
+      showToast(error.message);
+      return false;
+    }
+  }
+
+  async function loadInitial() {
+    try {
+      const response = await fetch('/api/state');
+      const data = await response.json();
+      if (response.ok && data.success && data.payload) {
+        const parsed = JSON.parse(data.payload);
+        if (parsed && parsed.root) applyState(parsed);
+      }
+    } catch { /* no document yet */ }
+  }
+
+  function updateToolbar() {
+    $('btn-undo').disabled = !state || !state.canUndo;
+    $('btn-redo').disabled = !state || !state.canRedo;
+    $('btn-delete').disabled = !state || state.selectedId === state.root.id;
+    $('file-info').textContent = state?.filePath || (state ? 'Untitled' : 'No file');
+    $('file-info').title = state?.filePath || '';
+    const saveState = $('save-state');
+    saveState.textContent = state ? (state.isDirty ? 'Modified' : 'Saved') : '';
+    saveState.className = 'save-state' + (state && state.isDirty ? ' dirty' : '');
+  }
+
+  function isContainer(node) {
+    if (!node) return false;
+    const item = toolboxByType.get(node.typeName);
+    return (item && item.acceptsChildren) || CONTAINER_TYPES.has(node.typeName);
+  }
+
+  function nodeArea(node) {
+    return node.bounds.width * node.bounds.height;
+  }
+
+  function renderCanvas() {
+    if (!state) {
+      frame.classList.add('hidden');
+      emptyState.classList.remove('hidden');
+      return;
+    }
+    frame.classList.remove('hidden');
+    emptyState.classList.add('hidden');
+    frame.style.width = state.viewportWidth + 'px';
+    frame.style.height = state.viewportHeight + 'px';
+    surface.style.width = state.viewportWidth + 'px';
+    surface.style.height = state.viewportHeight + 'px';
+    surface.innerHTML = '';
+    renderNode(state.root, 0, null);
+  }
+
+  function renderNode(node, depth, parentId) {
+    const el = document.createElement('div');
+    const isLayout = isContainer(node);
+    el.className = 'el el-' + node.typeName.toLowerCase() + (isLayout ? ' el-layout' : '') + ' selectable' + (node.id === state.selectedId ? ' selected' : '');
+    el.dataset.id = node.id;
+    el.dataset.parent = parentId || '';
+    el.style.left = node.bounds.x + 'px';
+    el.style.top = node.bounds.y + 'px';
+    el.style.width = Math.max(0, node.bounds.width) + 'px';
+    el.style.height = Math.max(0, node.bounds.height) + 'px';
+    el.style.zIndex = String(depth + 1);
+    decorateNode(el, node);
+    if (node.id === state.selectedId) {
+      for (const corner of ['nw', 'ne', 'sw', 'se']) {
+        const handle = document.createElement('div');
+        handle.className = 'handle ' + corner;
+        handle.dataset.handle = corner;
+        el.appendChild(handle);
+      }
+    }
+    surface.appendChild(el);
+    for (const child of node.children) renderNode(child, depth + 1, node.id);
+  }
+
+  function decorateNode(el, node) {
+    const p = node.properties;
+    const type = node.typeName;
+    if (p.BackgroundColor && cssColor(p.BackgroundColor) !== 'transparent') el.style.background = cssColor(p.BackgroundColor);
+    if (p.Opacity) el.style.opacity = p.Opacity;
+    if (p.IsVisible === 'False') el.style.opacity = 0.25;
+    if (p.Rotation) el.style.transform = `rotate(${p.Rotation}deg)`;
+
+    const setTextStyle = () => {
+      if (p.TextColor) el.style.color = cssColor(p.TextColor);
+      if (p.FontSize) el.style.fontSize = p.FontSize + 'px';
+      if (p.FontAttributes && p.FontAttributes !== 'None') {
+        el.style.fontWeight = p.FontAttributes.includes('Bold') ? '700' : '400';
+        el.style.fontStyle = p.FontAttributes.includes('Italic') ? 'italic' : 'normal';
+      }
+    };
+
+    switch (type) {
+      case 'ContentPage':
+        if (!p.BackgroundColor) el.style.background = 'white';
+        break;
+      case 'Label':
+        el.textContent = p.Text ?? '';
+        setTextStyle();
+        el.style.whiteSpace = 'pre-wrap';
+        break;
+      case 'Button':
+        el.textContent = p.Text ?? 'Button';
+        setTextStyle();
+        if (p.CornerRadius) el.style.borderRadius = p.CornerRadius + 'px';
+        break;
+      case 'Entry':
+        el.textContent = p.Text || p.Placeholder || 'Entry';
+        if (!p.Text) el.style.color = '#8a8a95';
+        break;
+      case 'Editor':
+        el.textContent = p.Text || p.Placeholder || 'Editor';
+        if (!p.Text) el.style.color = '#8a8a95';
+        break;
+      case 'SearchBar':
+        el.textContent = '🔍 ' + (p.Text || p.Placeholder || 'Search');
+        break;
+      case 'Picker':
+        el.textContent = (p.Title || 'Picker') + ' ▾';
+        break;
+      case 'DatePicker':
+        el.textContent = '📅 ' + (p.Date || 'Date');
+        break;
+      case 'TimePicker':
+        el.textContent = '🕐 ' + (p.Time || 'Time');
+        break;
+      case 'CheckBox':
+        el.textContent = p.IsChecked === 'False' ? '☐' : '☑';
+        el.style.color = cssColor(p.Color || 'Black');
+        el.style.fontSize = '20px';
+        break;
+      case 'RadioButton':
+        el.textContent = (p.IsChecked === 'True' ? '◉ ' : '○ ') + (p.Content || 'RadioButton');
+        break;
+      case 'Switch': {
+        const pill = document.createElement('div');
+        pill.className = 'el-switch-pill';
+        if (p.IsToggled === 'False') pill.style.background = '#c9c9d1';
+        el.appendChild(pill);
+        break;
+      }
+      case 'Slider': {
+        const track = document.createElement('div');
+        track.className = 'el-slider-track';
+        el.appendChild(track);
+        break;
+      }
+      case 'Stepper':
+        el.textContent = '−  ' + (p.Value ?? '0') + '  +';
+        break;
+      case 'ActivityIndicator':
+        el.textContent = '◌';
+        el.style.fontSize = '24px';
+        el.style.color = '#512bd4';
+        break;
+      case 'ProgressBar': {
+        const fill = document.createElement('div');
+        fill.className = 'el-progressbar-fill';
+        const progress = Number.parseFloat(p.Progress ?? '0.5');
+        fill.style.width = Math.max(0, Math.min(100, (Number.isFinite(progress) ? progress : 0.5) * 100)) + '%';
+        el.appendChild(fill);
+        break;
+      }
+      case 'BoxView':
+        el.style.background = cssColor(p.Color || 'CornflowerBlue');
+        break;
+      case 'Image':
+      case 'ImageButton':
+        el.innerHTML = '<span class="icon">🖼</span><span>' + escapeHtml(p.Source || 'image') + '</span>';
+        break;
+      case 'WebView':
+        el.textContent = '🌐 ' + (p.Source || 'WebView');
+        break;
+      case 'GraphicsView':
+        el.textContent = p.Drawable ? 'Graphics: ' + p.Drawable : 'GraphicsView';
+        break;
+      case 'CollectionView':
+      case 'ListView':
+      case 'CarouselView':
+        el.textContent = type + (p.ItemsSource ? ' · ' + p.ItemsSource : '');
+        break;
+      case 'IndicatorView':
+        el.textContent = '● ● ●';
+        el.style.color = cssColor(p.SelectedIndicatorColor || 'CornflowerBlue');
+        break;
+      case 'Rectangle':
+      case 'RoundRectangle':
+        el.style.background = cssColor(p.Fill || 'CornflowerBlue');
+        if (p.Stroke) el.style.border = `${p.StrokeThickness || 1}px solid ${cssColor(p.Stroke)}`;
+        if (type === 'RoundRectangle') el.style.borderRadius = (p.CornerRadius || 12) + 'px';
+        break;
+      case 'Ellipse':
+        el.style.background = cssColor(p.Fill || 'CornflowerBlue');
+        if (p.Stroke) el.style.border = `${p.StrokeThickness || 1}px solid ${cssColor(p.Stroke)}`;
+        el.style.borderRadius = '50%';
+        break;
+      case 'Line':
+        el.style.background = cssColor(p.Stroke || 'Black');
+        el.style.height = '2px';
+        break;
+      case 'Path':
+      case 'Polygon':
+      case 'Polyline':
+        el.style.background = cssColor(p.Fill || 'transparent');
+        if (p.Stroke) el.style.border = `${p.StrokeThickness || 1}px solid ${cssColor(p.Stroke)}`;
+        break;
+      default:
+        break;
+    }
+  }
+
+  function findMovedIds(id) {
+    const result = [id];
+    const stack = [id];
+    while (stack.length) {
+      const current = stack.pop();
+      for (const [childId, parentId] of parents) {
+        if (parentId === current) { result.push(childId); stack.push(childId); }
+      }
+    }
+    return result;
+  }
+
+  surface.addEventListener('mousedown', (event) => {
+    const el = event.target.closest('.el');
+    if (!el) return;
+    if (event.target.classList.contains('handle')) {
+      startResize(event, el);
+      return;
+    }
+    event.preventDefault();
+    const id = el.dataset.id;
+    const node = nodes.get(id);
+    if (!node) return;
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const movedIds = findMovedIds(id);
+    let moved = false;
+
+    const onMove = (moveEvent) => {
+      const dx = moveEvent.clientX - startX;
+      const dy = moveEvent.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) < 4) return;
+      moved = true;
+      for (const movedId of movedIds) {
+        const div = surface.querySelector(`.el[data-id="${movedId}"]`);
+        if (div) div.style.transform = `translate(${dx}px, ${dy}px)`;
+      }
+    };
+
+    const onUp = async (upEvent) => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      const dx = upEvent.clientX - startX;
+      const dy = upEvent.clientY - startY;
+      if (moved) await sendControl('/api/moveBy', { elementId: id, dx, dy });
+      else await sendControl('/api/select', { elementId: id });
+    };
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  });
+
+  surface.addEventListener('mousedown', (event) => {
+    if (event.target === surface) {
+      event.preventDefault();
+      sendControl('/api/select', { elementId: state ? state.root.id : null });
+    }
+  });
+
+  function startResize(event, el) {
+    event.stopPropagation();
+    event.preventDefault();
+    const id = el.dataset.id;
+    const node = nodes.get(id);
+    if (!node) return;
+    const handle = event.target.dataset.handle;
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const startWidth = node.bounds.width;
+    const startHeight = node.bounds.height;
+    let lastWidth = startWidth;
+    let lastHeight = startHeight;
+
+    const onMove = (moveEvent) => {
+      const dx = moveEvent.clientX - startX;
+      const dy = moveEvent.clientY - startY;
+      let width = startWidth;
+      let height = startHeight;
+      if (handle.includes('e')) width = Math.max(8, startWidth + dx);
+      if (handle.includes('w')) width = Math.max(8, startWidth - dx);
+      if (handle.includes('s')) height = Math.max(8, startHeight + dy);
+      if (handle.includes('n')) height = Math.max(8, startHeight - dy);
+      lastWidth = width;
+      lastHeight = height;
+      el.style.width = width + 'px';
+      el.style.height = height + 'px';
+      if (handle.includes('w')) el.style.left = (node.bounds.x + (startWidth - width)) + 'px';
+      if (handle.includes('n')) el.style.top = (node.bounds.y + (startHeight - height)) + 'px';
+    };
+
+    const onUp = async () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      await sendControl('/api/resize', { elementId: id, width: lastWidth, height: lastHeight });
+    };
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  }
+
+  function renderToolbox() {
+    if (!state) return;
+    const container = $('toolbox');
+    const search = $('toolbox-search').value.trim().toLowerCase();
+    container.innerHTML = '';
+    const categories = [...new Set(state.toolbox.map((item) => item.category))];
+    for (const category of categories) {
+      const items = state.toolbox.filter((item) =>
+        item.category === category &&
+        (!search || item.displayName.toLowerCase().includes(search) || item.typeName.toLowerCase().includes(search)));
+      if (!items.length) continue;
+      const header = document.createElement('div');
+      header.className = 'toolbox-category';
+      header.textContent = category;
+      container.appendChild(header);
+      for (const item of items) {
+        const div = document.createElement('div');
+        div.className = 'toolbox-item';
+        div.draggable = true;
+        div.title = item.typeName;
+        div.innerHTML = `<span class="glyph">${escapeHtml(item.glyph)}</span><span class="name">${escapeHtml(item.displayName)}</span>`;
+        div.addEventListener('dragstart', (event) => {
+          event.dataTransfer.setData('text/plain', item.typeName);
+          event.dataTransfer.effectAllowed = 'copy';
+        });
+        div.addEventListener('click', () => insertFromToolbox(item));
+        container.appendChild(div);
+      }
+    }
+  }
+
+  function hitNodeAt(x, y, requireContainer) {
+    let best = null;
+    for (const node of nodes.values()) {
+      const b = node.bounds;
+      if (x < b.x || y < b.y || x > b.x + b.width || y > b.y + b.height) continue;
+      if (requireContainer && !isContainer(node)) continue;
+      if (!best || nodeArea(node) < nodeArea(best)) best = node;
+    }
+    return best;
+  }
+
+  async function insertFromToolbox(item, explicitParentId) {
+    if (!state) return;
+    const selected = nodes.get(state.selectedId);
+    let parentId = explicitParentId;
+    if (!parentId) {
+      if (selected && isContainer(selected)) parentId = selected.id;
+      else if (selected && parents.get(selected.id)) parentId = parents.get(selected.id);
+      else parentId = state.root.id;
+    }
+    await sendControl('/api/insert', { parentId, typeName: item.typeName });
+  }
+
+  surface.addEventListener('dragover', (event) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+  });
+
+  surface.addEventListener('drop', async (event) => {
+    event.preventDefault();
+    if (!state) return;
+    const typeName = event.dataTransfer.getData('text/plain');
+    if (!typeName) return;
+    const rect = surface.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    const target = hitNodeAt(x, y, true) || state.root;
+    const item = toolboxByType.get(typeName);
+    if (!item) return;
+    await insertFromToolbox(item, target.id);
+  });
+
+  function renderProperties() {
+    const box = $('properties');
+    const info = $('selection-info');
+    box.innerHTML = '';
+    info.innerHTML = '';
+    if (!state) return;
+    const node = nodes.get(state.selectedId);
+    if (!node) { info.textContent = 'Nothing selected'; return; }
+
+    info.innerHTML = `<strong>${escapeHtml(node.typeName)}</strong>${node.name ? ' · ' + escapeHtml(node.name) : ''}
+      <div class="prop-row" style="margin-top:8px">
+        <label for="name-input">x:Name</label>
+        <input id="name-input" type="text" value="${escapeHtml(node.name || '')}" placeholder="(none)">
+      </div>`;
+    const nameInput = $('name-input');
+    nameInput.addEventListener('change', () => {
+      sendControl('/api/property', { elementId: node.id, name: 'x:Name', value: nameInput.value.trim() });
+    });
+
+    const groups = new Map();
+    for (const descriptor of state.properties) {
+      if (!groups.has(descriptor.category)) groups.set(descriptor.category, []);
+      groups.get(descriptor.category).push(descriptor);
+    }
+
+    for (const [category, descriptors] of groups) {
+      const header = document.createElement('div');
+      header.className = 'prop-category';
+      header.textContent = category;
+      box.appendChild(header);
+      for (const descriptor of descriptors) {
+        box.appendChild(createPropertyRow(node, descriptor));
+      }
+    }
+  }
+
+  function createPropertyRow(node, descriptor) {
+    const row = document.createElement('div');
+    row.className = 'prop-row';
+    const label = document.createElement('label');
+    label.textContent = descriptor.name;
+    label.title = descriptor.name;
+    row.appendChild(label);
+
+    const value = node.properties[descriptor.name] ?? descriptor.defaultValue ?? '';
+    let input;
+
+    if (descriptor.kind === 'Bool') {
+      input = document.createElement('input');
+      input.type = 'checkbox';
+      input.checked = value === 'True';
+    } else if (descriptor.kind === 'Enum') {
+      input = document.createElement('select');
+      const options = descriptor.enumValues || [];
+      for (const option of options) {
+        const element = document.createElement('option');
+        element.value = option;
+        element.textContent = option;
+        input.appendChild(element);
+      }
+      if (value && !options.includes(value)) {
+        const element = document.createElement('option');
+        element.value = value;
+        element.textContent = value;
+        input.appendChild(element);
+      }
+      input.value = value;
+    } else if (descriptor.kind === 'Number') {
+      input = document.createElement('input');
+      input.type = 'number';
+      input.step = 'any';
+      input.value = value;
+    } else if (descriptor.kind === 'Color') {
+      input = document.createElement('input');
+      input.type = 'text';
+      input.value = value;
+      const wrap = document.createElement('div');
+      wrap.className = 'prop-value';
+      const swatch = document.createElement('span');
+      swatch.className = 'prop-swatch';
+      swatch.style.background = cssColor(value);
+      wrap.appendChild(swatch);
+      wrap.appendChild(input);
+      row.appendChild(wrap);
+      input.addEventListener('change', () => sendControl('/api/property', { elementId: node.id, name: descriptor.name, value: input.value.trim() }));
+      return row;
+    } else {
+      input = document.createElement('input');
+      input.type = 'text';
+      input.value = value;
+      input.placeholder = descriptor.defaultValue || '';
+    }
+
+    row.appendChild(input);
+    input.addEventListener('change', () => {
+      const newValue = descriptor.kind === 'Bool' ? (input.checked ? 'True' : 'False') : input.value.trim();
+      sendControl('/api/property', { elementId: node.id, name: descriptor.name, value: newValue });
+    });
+    return row;
+  }
+
+  function renderOutline() {
+    const outline = $('outline');
+    outline.innerHTML = '';
+    if (!state) return;
+    const addNode = (node, depth) => {
+      const row = document.createElement('div');
+      row.className = 'outline-node' + (node.id === state.selectedId ? ' selected' : '');
+      row.style.paddingLeft = (6 + depth * 14) + 'px';
+      const item = toolboxByType.get(node.typeName);
+      row.innerHTML = `<span class="glyph">${escapeHtml(item ? item.glyph : '▢')}</span><span>${escapeHtml(node.typeName)}</span>${node.name ? `<span class="tag">${escapeHtml(node.name)}</span>` : ''}`;
+      row.addEventListener('click', () => sendControl('/api/select', { elementId: node.id }));
+      outline.appendChild(row);
+      for (const child of node.children) addNode(child, depth + 1);
+    };
+    addNode(state.root, 0);
+  }
+
+  function renderXaml() {
+    if (!state) { $('xaml-editor').value = ''; return; }
+    $('xaml-editor').value = state.xaml;
+  }
+
+  $('toolbox-search').addEventListener('input', renderToolbox);
+  $('btn-undo').addEventListener('click', () => sendControl('/api/undo', {}));
+  $('btn-redo').addEventListener('click', () => sendControl('/api/redo', {}));
+  $('btn-save').addEventListener('click', async () => {
+    if (await sendControl('/api/save', {})) showToast('Saved', true);
+  });
+  $('btn-delete').addEventListener('click', deleteSelected);
+
+  async function deleteSelected() {
+    if (!state || state.selectedId === state.root.id) return;
+    const elementId = state.selectedId;
+    if (await sendControl('/api/remove', { elementId })) showToast('Deleted');
+  }
+
+  $('device').addEventListener('change', () => {
+    const [width, height] = $('device').value.split('x').map(Number);
+    sendControl('/api/viewport', { width, height });
+  });
+
+  document.querySelectorAll('.tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t === tab));
+      document.querySelectorAll('.tab-body').forEach((body) => {
+        body.classList.toggle('active', body.id === 'tab-' + tab.dataset.tab);
+      });
+    });
+  });
+
+  window.addEventListener('keydown', (event) => {
+    const tag = (event.target.tagName || '').toLowerCase();
+    const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
+    const modifier = event.ctrlKey || event.metaKey;
+    if (modifier && event.key.toLowerCase() === 's') { event.preventDefault(); $('btn-save').click(); return; }
+    if (typing) return;
+    if (modifier && event.key.toLowerCase() === 'z') {
+      event.preventDefault();
+      if (event.shiftKey) sendControl('/api/redo', {}); else sendControl('/api/undo', {});
+    } else if (modifier && event.key.toLowerCase() === 'y') {
+      event.preventDefault();
+      sendControl('/api/redo', {});
+    } else if (event.key === 'Delete' || event.key === 'Backspace') {
+      deleteSelected();
+    }
+  });
+
+  loadInitial();
+})();

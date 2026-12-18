@@ -1,0 +1,33 @@
+<idea-plugin>
+    <id>com.paulfjohnson.mauidesigner</id>
+    <name>MAUI Designer</name>
+    <vendor>Paul F. Johnson</vendor>
+    <description><![CDATA[
+        <p>A visual designer for .NET MAUI XAML pages.</p>
+        <p>Open a .xaml page in a MAUI project and use <b>Tools | Open MAUI Designer</b>.
+        Drag MAUI controls onto the canvas, edit properties, reorder the outline, and save the XAML.</p>
+        <p>This plugin is based on the WinUI designer architecture but supports only .NET MAUI.</p>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.rider</depends>
+    <depends>com.intellij.modules.jcef</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <toolWindow id="MauiDesigner"
+                    anchor="right"
+                    secondary="false"
+                    factoryClass="com.paulfjohnson.mauidesigner.MauiDesignerToolWindowFactory"
+                    canCloseContents="false" />
+    </extensions>
+
+    <actions>
+        <action id="MauiDesigner.Open"
+                class="com.paulfjohnson.mauidesigner.OpenMauiDesignerAction"
+                text="Open MAUI Designer"
+                description="Open the visual MAUI designer for the current XAML file">
+            <add-to-group group-id="ToolsMenu" anchor="last" />
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last" />
+        </action>
+    </actions>
+</idea-plugin>

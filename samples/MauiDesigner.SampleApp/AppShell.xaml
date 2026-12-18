@@ -1,0 +1,11 @@
+<Shell
+    x:Class="MauiDesigner.SampleApp.AppShell"
+    xmlns:local="clr-namespace:MauiDesigner.SampleApp"
+    Title="MauiDesigner.SampleApp">
+
+    <ShellContent
+        Title="Home"
+        ContentTemplate="{DataTemplate local:MainPage}"
+        Route="MainPage" />
+
+</Shell>

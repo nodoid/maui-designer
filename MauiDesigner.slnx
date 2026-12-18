@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MauiDesigner.Core/MauiDesigner.Core.csproj" />
+    <Project Path="src/MauiDesigner.Surface/MauiDesigner.Surface.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MauiDesigner.Core.Tests/MauiDesigner.Core.Tests.csproj" />
+  </Folder>
+</Solution>

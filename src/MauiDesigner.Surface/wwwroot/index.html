@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MAUI Designer</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="toolbar">
+    <div class="brand"><span class="brand-mark">M</span> MAUI Designer</div>
+    <div class="group">
+      <button id="btn-undo" title="Undo (Ctrl+Z)">Undo</button>
+      <button id="btn-redo" title="Redo (Ctrl+Y)">Redo</button>
+      <button id="btn-delete" title="Delete selected element">Delete</button>
+      <button id="btn-save" class="primary" title="Save the XAML file">Save</button>
+    </div>
+    <div class="group">
+      <label class="device-label">Device
+        <select id="device">
+          <option value="390x844">Phone 390x844</option>
+          <option value="430x932">Phone 430x932</option>
+          <option value="768x1024">Tablet 768x1024</option>
+          <option value="1280x800">Desktop 1280x800</option>
+        </select>
+      </label>
+    </div>
+    <div class="spacer"></div>
+    <div id="file-info" class="file-info">No file</div>
+    <div id="save-state" class="save-state"></div>
+  </header>
+
+  <main class="workspace">
+    <aside class="panel toolbox-panel">
+      <h2>Toolbox</h2>
+      <input id="toolbox-search" type="search" placeholder="Search controls" autocomplete="off">
+      <div class="hint">Drag a control onto the canvas, or click it to add it to the selection.</div>
+      <div id="toolbox" class="toolbox"></div>
+    </aside>
+
+    <section class="canvas-area" id="canvas-area">
+      <div id="empty-state" class="empty-state">
+        <h3>No XAML file is open</h3>
+        <p>Open a .xaml page from your IDE with the MAUI Designer command.</p>
+      </div>
+      <div id="device-frame" class="device-frame hidden">
+        <div id="surface" class="surface"></div>
+      </div>
+    </section>
+
+    <aside class="panel inspector-panel">
+      <div class="tabs">
+        <button class="tab active" data-tab="properties">Properties</button>
+        <button class="tab" data-tab="outline">Outline</button>
+        <button class="tab" data-tab="xaml">XAML</button>
+      </div>
+      <div id="tab-properties" class="tab-body active">
+        <div id="selection-info" class="selection-info"></div>
+        <div id="properties" class="properties"></div>
+      </div>
+      <div id="tab-outline" class="tab-body">
+        <div id="outline" class="outline"></div>
+      </div>
+      <div id="tab-xaml" class="tab-body">
+        <textarea id="xaml-editor" class="xaml-editor" spellcheck="false" readonly></textarea>
+      </div>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>

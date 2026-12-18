@@ -1,0 +1,139 @@
+# MAUI Designer
+
+A visual designer for .NET MAUI XAML pages in **Visual Studio 2026** and
+**JetBrains Rider**.
+
+The design follows the architecture of the WinUI designer
+([0x5bfa/WinUIDesigner](https://github.com/0x5bfa/WinUIDesigner)), but this
+project supports **only .NET MAUI**. The toolbox contains MAUI controls only.
+
+Author: **Paul F. Johnson**  
+Licence: **DILLIGAF** (see [LICENSE](LICENSE))
+
+## Features
+
+- Live layout canvas for MAUI `ContentPage` XAML.
+- MAUI-only toolbox with 48 controls and layouts.
+- Property grid with validation for the selected control.
+- Outline view of the page tree.
+- XAML source view.
+- Undo, redo, delete, and save back to the `.xaml` file.
+- Implicit MAUI namespaces are supported (`x:Class` without an `xmlns` line).
+
+## Requirements
+
+- .NET 11 SDK and runtime.
+- JetBrains Rider 2026.3 (build 263) for the Rider plugin.
+- Visual Studio 2026 (18.12 or later) for the VSIX extension.
+- Microsoft Edge WebView2 Runtime on Windows (installed with Visual Studio).
+
+## Install
+
+Ready-to-install packages are in `dist/`:
+
+- `dist/MauiDesigner.Rider-1.0.0.zip`
+- `dist/MauiDesigner.Vsix.vsix` (version 1.0.1)
+
+### Rider
+
+```bash
+./installers/install-rider.sh
+```
+
+Or use **Settings > Plugins > Install Plugin from Disk** and select the ZIP.
+Restart Rider after the install.
+
+### Visual Studio 2026
+
+Close Visual Studio, then run in PowerShell:
+
+```powershell
+.\installers\install-vs2026.ps1
+```
+
+Or double-click `dist/MauiDesigner.Vsix.vsix`.
+
+See [installers/README.md](installers/README.md) for details.
+
+## Use
+
+1. Open a .NET MAUI project and a `.xaml` page.
+2. In Rider, use **Tools > Open MAUI Designer**.
+   In Visual Studio 2026, use **Tools > MAUI Designer > Open MAUI Designer**.
+3. The designer tool window opens with the page loaded. Use **Open current
+   XAML** in the tool window toolbar to load the active XAML file again.
+4. Drag controls from the toolbox, edit properties, and press **Save** to write
+   the XAML file.
+
+## Architecture
+
+The project has three parts:
+
+- **MauiDesigner.Core** (`net11.0`): XAML parser and writer, document model,
+  MAUI toolbox catalog, property catalog and validation, layout engine, design
+  surface, undo/redo, and the protocol DTOs.
+- **MauiDesigner.Surface** (`net11.0`, ASP.NET Core): a local web server and
+  web UI that shows the designer. It runs as a separate process.
+- **IDE hosts**:
+  - `MauiDesigner.Rider`: Java plugin with a JCEF tool window. It starts the
+    surface process and shows it in Rider.
+  - `MauiDesigner.Vsix`: Visual Studio 2026 extension (`.NET Framework 4.7.2`)
+    with a WPF tool window and WebView2. It starts the surface process and
+    shows it in Visual Studio.
+
+The surface process listens on `127.0.0.1` on a free port. The host passes the
+XAML file path with `--file`.
+
+## Build from source
+
+```bash
+# Build and test the core and surface
+dotnet build MauiDesigner.slnx
+dotnet test tests/MauiDesigner.Core.Tests/MauiDesigner.Core.Tests.csproj
+
+# Build the Rider plugin (macOS/Linux)
+./installers/build-rider.sh
+
+# Build the Visual Studio 2026 extension (Windows)
+.\installers\build-vsix.ps1
+```
+
+The Rider build needs Rider at `/Applications/Rider.app` (macOS) or set
+`RIDER_PATH`. The VSIX build needs Visual Studio 2026 and MSBuild on Windows.
+
+## Tests and coverage
+
+The xunit test project is `tests/MauiDesigner.Core.Tests`. It has 212 tests and
+enforces 100% line coverage for `MauiDesigner.Core` with coverlet.
+
+```bash
+dotnet test tests/MauiDesigner.Core.Tests/MauiDesigner.Core.Tests.csproj
+```
+
+Coverage results are written to `coverage/coverage.cobertura.xml`.
+
+## Tested on
+
+- Rider 2026.3 on macOS (Apple silicon): plugin loads, tool window opens, the
+  surface starts, and the designer UI shows the sample page.
+- Visual Studio 2026 18.12.2 on Windows 11 (Parallels VM): extension installs,
+  the package loads, **Tools > MAUI Designer > Open MAUI Designer** opens the
+  tool window, the surface starts, and the designer UI shows the sample page.
+
+## Project layout
+
+```
+src/MauiDesigner.Core/       Core model, parser, layout, protocol
+src/MauiDesigner.Surface/    ASP.NET Core server and web UI
+src/MauiDesigner.Rider/      JetBrains Rider plugin (Java, Gradle)
+src/MauiDesigner.Vsix/       Visual Studio 2026 extension (C#, WPF, WebView2)
+tests/MauiDesigner.Core.Tests/ xunit tests
+samples/MauiDesigner.SampleApp/ Sample .NET MAUI app
+installers/                  Install and build scripts
+dist/                        Built install packages
+```
+
+## Licence and notices
+
+This project uses the DILLIGAF licence. See [LICENSE](LICENSE) and
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
