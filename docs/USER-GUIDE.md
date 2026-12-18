@@ -1,0 +1,238 @@
+# MAUI Designer User Guide
+
+MAUI Designer is a visual designer for .NET MAUI XAML pages. It works in
+**JetBrains Rider 2026.3** and **Visual Studio 2026**.
+
+Author: **Paul F. Johnson**  
+Licence: **DILLIGAF**
+
+## Requirements
+
+- .NET 11 SDK and runtime.
+- JetBrains Rider 2026.3 (build 263) for the Rider plugin.
+- Visual Studio 2026 (18.12 or later) for the VSIX extension.
+- Microsoft Edge WebView2 Runtime on Windows. Visual Studio usually installs it.
+
+The designer starts a small local web server. It listens only on
+`127.0.0.1` and finds a free port automatically.
+
+## Install
+
+Ready-to-install packages are in `dist/`:
+
+- `MauiDesigner.Rider-1.0.0.zip`
+- `MauiDesigner.Vsix.vsix` (version 1.0.3)
+
+### Rider on macOS or Linux
+
+Run this from the repository root:
+
+```bash
+./installers/install-rider.sh
+```
+
+Or use **Settings > Plugins > Install Plugin from Disk** and select
+`dist/MauiDesigner.Rider-1.0.0.zip`.
+
+Restart Rider after the install.
+
+### Visual Studio 2026 on Windows
+
+Close Visual Studio first. Then run in PowerShell:
+
+```powershell
+.\installers\install-vs2026.ps1
+```
+
+Or double-click `dist/MauiDesigner.Vsix.vsix` and use the installer.
+
+## Open the designer
+
+### Rider
+
+Open a `.xaml` page in a MAUI project.
+
+- Click **Preview** in the **MAUI Designer** bar at the top of the XAML editor.
+- Or use **Tools > Open MAUI Designer**.
+- Or right-click in the editor and select **Open MAUI Designer**.
+
+If the designer tool window is closed, click **Preview** to open it again.
+The **Preview** button starts a fresh view of the file on disk.
+
+Rider also loads the active XAML file when you select a `.xaml` file and when
+the tool window opens at startup.
+
+### Visual Studio 2026
+
+Open a `.xaml` page, then use **Tools > MAUI Designer > Open MAUI Designer**.
+
+## Designer layout
+
+- **Toolbar**: Undo, Redo, Delete, Save, XAML toggle, device size selector,
+  file path, and save state.
+  - **XAML** shows or hides the XAML source pane under the canvas.
+  - The device selector changes the preview size.
+- **Toolbox** (left): MAUI controls and layouts. Drag a control onto the
+  canvas, or click a control to add it under the selected container.
+- **Canvas** (middle): live layout preview. Click a control to select it.
+  Drag it to move it. Use the corner handles to resize it.
+- **Inspector** (right): four tabs.
+  - **Properties**: property boxes for the selected control, with validation.
+  - **Outline**: page tree. Click a row to select that control.
+  - **Events**: event, command, and command parameter boxes.
+  - **XAML**: read-only XAML for the current state.
+- **XAML source pane**: read-only XAML under the canvas.
+
+If the tool window is narrow, the **Toolbox** and **Inspector** buttons in the
+toolbar open and close the side panels.
+
+## Edit properties
+
+1. Select a control on the canvas or in the outline.
+2. Edit a box in the **Properties** tab.
+3. Press Enter or click away from the box to apply the value.
+
+The designer validates values. For example, a number box rejects text.
+
+The XAML file on disk is saved automatically after each change. Undo and redo
+also write the file.
+
+## Events and commands
+
+The **Events** tab shows rows for the selected control.
+
+- Each control shows its main event boxes. For example, `Button` shows
+  `Clicked`, `Pressed`, and `Released`. A page shows `Appearing`,
+  `Disappearing`, `Loaded`, and `Unloaded`.
+- Controls that support a command show `Command` and `CommandParameter`.
+  `SearchBar` shows `SearchCommand` and `SearchCommandParameter`.
+- Other event attributes from the XAML file also appear.
+- If you remove an event or command, its row stays in the tab and becomes
+  empty. You can type a new name in the same row.
+- Type a handler name or command name and press Enter or click away to apply
+  it.
+
+You can also edit `Command` and `CommandParameter` in the **Properties** tab.
+The **Events** tab shows the same values.
+
+## Code-behind generation
+
+When you set an event or command, the designer updates the paired `.xaml.cs`
+file.
+
+The generated code is inside a marked block:
+
+```csharp
+// <MAUI Designer generated>
+public System.Windows.Input.ICommand SaveCommand { get; } = new Microsoft.Maui.Controls.Command((parameter) =>
+{
+    // Handle SaveCommand here.
+});
+
+private void OnClicked(object? sender, EventArgs e)
+{
+    // Add the event handler logic here.
+}
+// </MAUI Designer generated>
+```
+
+Rules:
+
+- A command value can be a plain name such as `SaveCommand`, or a binding such
+  as `{Binding SaveCommand}` or `{Binding Path=SaveCommand}`.
+- The command name must be a valid C# identifier.
+- An event value must be a valid C# identifier, such as `OnClicked`.
+- If a handler or command already exists outside the marked block, the
+  designer does not add a second one.
+- When you remove or rename an event, the old handler method is removed from
+  the code-behind.
+- When you remove or rename a command, the old `ICommand` property is removed
+  from the code-behind.
+- If the event or command is still used by another control, the designer keeps
+  the handler or property.
+- The designer uses `EventArgs` for all generated event handlers. C# accepts
+  this for MAUI events that use a derived event argument type.
+
+Example: select a `Button` and type `OnCounterClicked` in the `Clicked` row.
+The designer writes `private void OnCounterClicked(object? sender, EventArgs e)`
+to the page code-behind. Clear the row and the method is removed.
+
+## Images
+
+The canvas shows images from the project. The `/api/image` endpoint looks for
+the image in these places:
+
+- The folder of the XAML file.
+- The project folder.
+- `Resources/Images`.
+- `Resources/Raw`.
+- Any other folder in the project, except `bin`, `obj`, `.git`, `.vs`, and
+  `.idea`.
+
+If the image cannot be found, the canvas shows a placeholder.
+
+## Keyboard shortcuts
+
+Inside the designer web view:
+
+- `Ctrl/Cmd+Z`: Undo.
+- `Ctrl/Cmd+Shift+Z` or `Ctrl/Cmd+Y`: Redo.
+- `Ctrl/Cmd+S`: Save (changes already save automatically).
+- `Delete` or `Backspace`: Delete the selected control.
+
+## Undo, redo, and delete
+
+Use the toolbar buttons or the shortcuts. The root page cannot be deleted.
+
+## Troubleshooting
+
+### The Rider tool window is closed
+
+Click **Preview** in the bar at the top of the XAML editor. You can also use
+**Tools > Open MAUI Designer** or the editor right-click menu.
+
+### The designer does not open in Rider
+
+- Check that the open file has a `.xaml` extension and is in a MAUI project.
+- Check that the project file contains `UseMaui` or `Microsoft.Maui`.
+- Check that the .NET 11 runtime is installed. Run `dotnet --info`.
+- Check that JCEF is available in Rider. The plugin shows a message if JCEF is
+  missing.
+
+### The designer is blank in Visual Studio 2026
+
+- Check that the WebView2 Runtime is installed.
+- Check that the .NET 11 runtime is installed.
+- Open a `.xaml` file first, then run **Tools > MAUI Designer > Open MAUI
+  Designer**.
+
+### The XAML file does not change
+
+The designer saves after each change. Check that the file is not read-only and
+that you have write permission for the project folder.
+
+### An image does not show
+
+Check the image name in the `Source` or `ImageSource` attribute. The file must
+be in the project. Build action settings do not matter for the canvas preview.
+
+### Code-behind does not change
+
+- Use a valid C# identifier for the event handler or command name.
+- Check that the `.xaml.cs` file is in the same folder as the `.xaml` file and
+  has the same base name.
+- Check that the `.xaml.cs` file is not read-only.
+
+## Uninstall
+
+### Rider
+
+Use **Settings > Plugins > Installed**, find **MAUI Designer**, and uninstall
+it. Or delete the plugin folder under
+`~/Library/Application Support/JetBrains/Rider2026.3/plugins/MauiDesigner.Rider`
+(macOS) or `~/.local/share/JetBrains/...` (Linux).
+
+### Visual Studio 2026
+
+Use **Extensions > Manage Extensions**, find **MAUI Designer**, and uninstall
+it. Or run the VSIX Installer and choose **Uninstall**.

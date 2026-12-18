@@ -37,6 +37,8 @@ Ready-to-install packages are in `dist/`:
 - `dist/MauiDesigner.Rider-1.0.0.zip`
 - `dist/MauiDesigner.Vsix.vsix` (version 1.0.3)
 
+See [dist/README.md](dist/README.md) for package details and checksums.
+
 ### Rider
 
 ```bash
@@ -65,8 +67,16 @@ See [installers/README.md](installers/README.md) for details.
    In Visual Studio 2026, use **Tools > MAUI Designer > Open MAUI Designer**.
 3. The designer tool window opens with the page loaded. Use **Open current
    XAML** in the tool window toolbar to reload the active XAML file.
-4. Drag controls from the toolbox, edit properties, and press **Save** to write
-   the XAML file.
+4. Drag controls from the toolbox and edit properties, events, and commands.
+   Changes write to the XAML file automatically.
+
+## Documentation
+
+- [User Guide](docs/USER-GUIDE.md): install, open, edit, events and commands,
+  code-behind, images, shortcuts, and troubleshooting.
+- [Developer Guide](docs/DEVELOPER-GUIDE.md): architecture, build and test steps,
+  code-behind generation, and release check list.
+- [Installer Guide](installers/README.md): install and rebuild details.
 
 ## Architecture
 
@@ -133,7 +143,8 @@ src/MauiDesigner.Vsix/       Visual Studio 2026 extension (C#, WPF, WebView2)
 tests/MauiDesigner.Core.Tests/ xunit tests
 samples/MauiDesigner.SampleApp/ Sample .NET MAUI app
 installers/                  Install and build scripts
-dist/                        Built install packages
+docs/                        User and developer guides
+dist/                        Built plugin packages and package README
 ```
 
 ## Licence and notices
