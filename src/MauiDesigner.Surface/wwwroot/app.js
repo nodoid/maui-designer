@@ -595,9 +595,19 @@
   }
 
   function renderXaml() {
-    if (!state) { $('xaml-editor').value = ''; return; }
-    $('xaml-editor').value = state.xaml;
+    const text = state ? state.xaml : '';
+    $('xaml-editor').value = text;
+    $('xaml-source').value = text;
   }
+
+  const xamlPane = $('xaml-pane');
+  const xamlButton = $('btn-xaml');
+  function setXamlVisible(visible) {
+    xamlPane.classList.toggle('hidden', !visible);
+    xamlButton.classList.toggle('active', visible);
+  }
+  xamlButton.addEventListener('click', () => setXamlVisible(xamlPane.classList.contains('hidden')));
+  $('btn-xaml-hide').addEventListener('click', () => setXamlVisible(false));
 
   $('toolbox-search').addEventListener('input', renderToolbox);
   $('btn-undo').addEventListener('click', () => sendControl('/api/undo', {}));

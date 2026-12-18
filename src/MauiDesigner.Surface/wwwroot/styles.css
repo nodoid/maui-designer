@@ -27,9 +27,10 @@ body { display: flex; flex-direction: column; }
 .toolbar {
   display: flex;
   align-items: center;
-  gap: 14px;
-  height: 46px;
-  padding: 0 14px;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  min-height: 46px;
+  padding: 6px 14px;
   background: var(--panel);
   border-bottom: 1px solid var(--border);
   flex: 0 0 auto;
@@ -76,11 +77,12 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .save-state { font-weight: 600; color: var(--ok); min-width: 52px; text-align: right; }
 .save-state.dirty { color: #f5a524; }
 
+.content { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .workspace { display: flex; flex: 1; min-height: 0; }
 
 .panel { background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
-.toolbox-panel { width: 230px; border-right: 1px solid var(--border); padding: 12px; gap: 8px; }
-.inspector-panel { width: 310px; border-left: 1px solid var(--border); }
+.toolbox-panel { width: 200px; border-right: 1px solid var(--border); padding: 12px; gap: 8px; }
+.inspector-panel { width: 280px; border-left: 1px solid var(--border); }
 
 .panel h2 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
 .hint { color: var(--muted); font-size: 11px; }
@@ -183,8 +185,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 
 .tabs { display: flex; border-bottom: 1px solid var(--border); flex: 0 0 auto; }
 .tab {
-  flex: 1; border: none; border-radius: 0; background: transparent;
-  padding: 10px 6px; color: var(--muted); border-bottom: 2px solid transparent;
+  flex: 1 1 0; min-width: 0; border: none; border-radius: 0; background: transparent;
+  padding: 9px 4px; color: var(--muted); border-bottom: 2px solid transparent;
+  font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .tab.active { color: var(--text); border-bottom-color: var(--accent); }
 .tab-body { display: none; flex-direction: column; min-height: 0; flex: 1; overflow: hidden; }
@@ -224,7 +227,33 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   flex: 1; resize: none; border: none; border-radius: 0;
   background: #1b1c21; color: #d7dae5;
   font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  padding: 12px; width: 100%;
+  padding: 12px; width: 100%; min-height: 0;
+}
+
+.xaml-pane {
+  flex: 0 0 30%; min-height: 110px; max-height: 50%;
+  display: flex; flex-direction: column;
+  border-top: 1px solid var(--border); background: #1b1c21;
+}
+.xaml-pane-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--border);
+  font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted);
+  flex: 0 0 auto;
+}
+.xaml-pane-header button { padding: 2px 8px; font-size: 11px; }
+.xaml-pane .xaml-editor { flex: 1; }
+#btn-xaml.active { border-color: var(--accent); color: var(--accent); }
+
+@media (max-width: 760px) {
+  .toolbox-panel { width: 150px; padding: 8px; }
+  .inspector-panel { width: 210px; }
+  .hint { display: none; }
+  .toolbar { gap: 6px 8px; padding: 6px 8px; }
+  .file-info { max-width: 130px; }
+  .tab { font-size: 11px; padding: 8px 2px; }
+  .canvas-area { padding: 12px; }
+  .xaml-pane { flex-basis: 34%; }
 }
 
 .toast {

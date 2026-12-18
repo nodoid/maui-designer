@@ -3,7 +3,10 @@ package com.paulfjohnson.mauidesigner;
 import com.intellij.openapi.Disposable;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.fileEditor.FileEditorManager;
+import com.intellij.openapi.fileEditor.FileEditorManagerEvent;
+import com.intellij.openapi.fileEditor.FileEditorManagerListener;
 import com.intellij.openapi.project.Project;
+import org.jetbrains.annotations.NotNull;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.ui.components.JBLabel;
 import com.intellij.ui.jcef.JBCefApp;
@@ -20,6 +23,7 @@ public final class MauiDesignerPanel extends JPanel implements Disposable {
     private final Project project;
     private final JBLabel status;
     private final JBCefBrowser browser;
+    private String currentPath;
 
     public MauiDesignerPanel(Project project) {
         super(new BorderLayout());
@@ -47,6 +51,16 @@ public final class MauiDesignerPanel extends JPanel implements Disposable {
             </body></html>
             """);
         add(browser.getComponent(), BorderLayout.CENTER);
+
+        project.getMessageBus().connect(this).subscribe(FileEditorManagerListener.FILE_EDITOR_MANAGER, new FileEditorManagerListener() {
+            @Override
+            public void selectionChanged(@NotNull FileEditorManagerEvent event) {
+                VirtualFile file = event.getNewFile();
+                if (MauiDesignerToolWindowFactory.isXaml(file)) {
+                    openFile(file.getPath());
+                }
+            }
+        });
     }
 
     public void openFile(String path) {
@@ -55,6 +69,10 @@ public final class MauiDesignerPanel extends JPanel implements Disposable {
             return;
         }
 
+        if (path != null && path.equals(currentPath)) {
+            return;
+        }
+        currentPath = path;
         status.setText("Starting surface...");
         ApplicationManager.getApplication().executeOnPooledThread(() -> {
             try {

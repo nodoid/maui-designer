@@ -14,6 +14,7 @@
       <button id="btn-redo" title="Redo (Ctrl+Y)">Redo</button>
       <button id="btn-delete" title="Delete selected element">Delete</button>
       <button id="btn-save" class="primary" title="Save the XAML file">Save</button>
+      <button id="btn-xaml" class="active" title="Show or hide the XAML source">XAML</button>
     </div>
     <div class="group">
       <label class="device-label">Device
@@ -30,6 +31,7 @@
     <div id="save-state" class="save-state"></div>
   </header>
 
+  <div class="content">
   <main class="workspace">
     <aside class="panel toolbox-panel">
       <h2>Toolbox</h2>
@@ -66,6 +68,15 @@
       </div>
     </aside>
   </main>
+
+  <section id="xaml-pane" class="xaml-pane">
+    <div class="xaml-pane-header">
+      <span>XAML source</span>
+      <button id="btn-xaml-hide" title="Hide the XAML source">Hide</button>
+    </div>
+    <textarea id="xaml-source" class="xaml-editor" spellcheck="false" readonly></textarea>
+  </section>
+  </div>
 
   <div id="toast" class="toast hidden"></div>
   <script src="app.js"></script>

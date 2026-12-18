@@ -32,7 +32,7 @@ Licence: **DILLIGAF** (see [LICENSE](LICENSE))
 Ready-to-install packages are in `dist/`:
 
 - `dist/MauiDesigner.Rider-1.0.0.zip`
-- `dist/MauiDesigner.Vsix.vsix` (version 1.0.1)
+- `dist/MauiDesigner.Vsix.vsix` (version 1.0.2)
 
 ### Rider
 
