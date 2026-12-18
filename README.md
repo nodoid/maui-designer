@@ -61,10 +61,10 @@ See [installers/README.md](installers/README.md) for details.
 ## Use
 
 1. Open a .NET MAUI project and a `.xaml` page.
-2. In Rider, use **Tools > Open MAUI Designer**.
+2. In Rider, click **Preview** in the bar at the top of the XAML editor, or use **Tools > Open MAUI Designer** (also in the editor right-click menu). If the designer tool window is closed, click **Preview** to reopen it.
    In Visual Studio 2026, use **Tools > MAUI Designer > Open MAUI Designer**.
 3. The designer tool window opens with the page loaded. Use **Open current
-   XAML** in the tool window toolbar to load the active XAML file again.
+   XAML** in the tool window toolbar to reload the active XAML file.
 4. Drag controls from the toolbox, edit properties, and press **Save** to write
    the XAML file.
 

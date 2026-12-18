@@ -32,6 +32,14 @@ public final class OpenMauiDesignerAction extends AnAction {
             return;
         }
 
+        openDesigner(project, file);
+    }
+
+    public static void openDesigner(Project project, VirtualFile file) {
+        if (project == null || file == null) {
+            return;
+        }
+
         String path = file.getPath();
         ToolWindow window = ToolWindowManager.getInstance(project).getToolWindow(MauiDesignerToolWindowFactory.TOOL_WINDOW_ID);
         if (window == null) {
@@ -41,7 +49,7 @@ public final class OpenMauiDesignerAction extends AnAction {
         window.show(() -> {
             Content[] contents = window.getContentManager().getContents();
             if (contents.length > 0 && contents[0].getComponent() instanceof MauiDesignerPanel panel) {
-                panel.openFile(path);
+                panel.openFile(path, true);
             }
         });
     }
@@ -63,7 +71,7 @@ public final class OpenMauiDesignerAction extends AnAction {
         return project == null ? null : MauiDesignerToolWindowFactory.findXamlFile(project);
     }
 
-    private static boolean isMauiProject(Project project, VirtualFile file) {
+    public static boolean isMauiProject(Project project, VirtualFile file) {
         VirtualFile base = project.getBaseDir();
         VirtualFile directory = file.getParent();
         while (directory != null) {

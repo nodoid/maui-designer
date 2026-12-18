@@ -63,22 +63,29 @@ public final class MauiDesignerPanel extends JPanel implements Disposable {
     }
 
     public void openFile(String path) {
+        openFile(path, false);
+    }
+
+    public void openFile(String path, boolean forceReload) {
         if (browser == null) {
             status.setText("JCEF is not available");
             return;
         }
 
-        if (path != null && path.equals(currentPath)) {
+        if (!forceReload && path != null && path.equals(currentPath)) {
             return;
         }
         currentPath = path;
         status.setText("Starting surface...");
         ApplicationManager.getApplication().executeOnPooledThread(() -> {
             try {
-                String url = MauiDesignerServer.INSTANCE.open(path);
+                String url = forceReload
+                    ? MauiDesignerServer.INSTANCE.reload(path)
+                    : MauiDesignerServer.INSTANCE.open(path);
+                String target = forceReload ? url + "?reload=" + System.currentTimeMillis() : url;
                 ApplicationManager.getApplication().invokeLater(() -> {
                     attachBrowser();
-                    browser.loadURL(url);
+                    browser.loadURL(target);
                     status.setText("Designer ready");
                 });
             } catch (IOException exception) {

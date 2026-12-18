@@ -37,6 +37,11 @@ public final class MauiDesignerServer {
         Runtime.getRuntime().addShutdownHook(new Thread(this::stop, "MauiDesigner-shutdown"));
     }
 
+    public synchronized String reload(String file) throws IOException {
+        stop();
+        return open(file);
+    }
+
     public synchronized String open(String file) throws IOException {
         if (process != null && process.isAlive() && Objects.equals(file, filePath) && url != null) {
             return url;

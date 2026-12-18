@@ -13,13 +13,14 @@ public static class CodeBehindGenerator
 
     private static readonly HashSet<string> _eventNames = new(StringComparer.Ordinal)
     {
-        "Clicked", "Tapped", "DoubleTapped", "TextChanged", "Completed", "EntryCompleted",
-        "SelectionChanged", "CheckedChanged", "Toggled", "ValueChanged", "DateSelected",
-        "Appearing", "Disappearing", "Navigating", "Navigated", "Loaded", "Unloaded",
-        "SizeChanged", "Focused", "Unfocused", "ItemTapped", "ItemSelected",
+        "Clicked", "Pressed", "Released", "Tapped", "DoubleTapped", "TextChanged", "Completed", "EntryCompleted",
+        "SearchButtonPressed", "SelectionChanged", "SelectedIndexChanged", "CheckedChanged", "Toggled", "ValueChanged",
+        "DragStarted", "DragCompleted", "DateSelected", "Appearing", "Disappearing", "Navigating", "Navigated",
+        "Loaded", "Unloaded", "SizeChanged", "Focused", "Unfocused", "ItemTapped", "ItemSelected",
+        "PositionChanged", "CurrentItemChanged", "Refreshing", "RemainingItemsThresholdReached",
         "DragStarting", "DropCompleted", "DragOver", "DragLeave", "PropertyChanged",
         "ChildAdded", "ChildRemoved", "Scrolled", "Zoomed", "PanUpdated",
-        "PinchUpdated", "Swiped",
+        "PinchUpdated", "Swiped", "SwipeStarted", "SwipeChanging", "SwipeEnded",
     };
 
     private static readonly Regex _identifier = new("^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.Compiled);

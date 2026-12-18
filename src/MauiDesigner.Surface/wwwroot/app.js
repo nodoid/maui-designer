@@ -545,7 +545,32 @@
     renderEvents(node);
   }
 
-  const EVENT_NAMES = /^(Clicked|Tapped|DoubleTapped|TextChanged|Completed|EntryCompleted|SelectionChanged|CheckedChanged|Toggled|ValueChanged|DateSelected|TimeSelected|Appearing|Disappearing|Navigating|Navigated|Loaded|Unloaded|SizeChanged|Focused|Unfocused|ItemTapped|ItemSelected|DragStarting|DropCompleted|DragOver|DragLeave|PropertyChanged|ChildAdded|ChildRemoved|Scrolled|Zoomed|PanUpdated|PinchUpdated|Swiped)$/i;
+  const EVENT_NAMES = /^(Clicked|Pressed|Released|Tapped|DoubleTapped|TextChanged|Completed|EntryCompleted|SearchButtonPressed|SelectionChanged|SelectedIndexChanged|CheckedChanged|Toggled|ValueChanged|DragStarted|DragCompleted|DateSelected|TimeSelected|Appearing|Disappearing|Navigating|Navigated|Loaded|Unloaded|SizeChanged|Focused|Unfocused|ItemTapped|ItemSelected|PositionChanged|CurrentItemChanged|Refreshing|RemainingItemsThresholdReached|DragStarting|DropCompleted|DragOver|DragLeave|PropertyChanged|ChildAdded|ChildRemoved|Scrolled|Zoomed|PanUpdated|PinchUpdated|Swiped)$/i;
+  const COMMON_EVENTS = ['Loaded', 'Unloaded', 'SizeChanged'];
+  const CONTROL_EVENTS = {
+    ContentPage: ['Appearing', 'Disappearing', 'Loaded', 'Unloaded'],
+    TabbedPage: ['Appearing', 'Disappearing', 'Loaded', 'Unloaded'],
+    FlyoutPage: ['Appearing', 'Disappearing', 'Loaded', 'Unloaded'],
+    NavigationPage: ['Appearing', 'Disappearing', 'Loaded', 'Unloaded'],
+    Shell: ['Appearing', 'Disappearing', 'Loaded', 'Unloaded'],
+    Button: ['Clicked', 'Pressed', 'Released'],
+    ImageButton: ['Clicked', 'Pressed', 'Released'],
+    Entry: ['TextChanged', 'Completed'],
+    Editor: ['TextChanged', 'Completed'],
+    SearchBar: ['TextChanged', 'SearchButtonPressed'],
+    CheckBox: ['CheckedChanged'],
+    Switch: ['Toggled'],
+    Slider: ['ValueChanged', 'DragStarted', 'DragCompleted'],
+    Stepper: ['ValueChanged'],
+    DatePicker: ['DateSelected'],
+    Picker: ['SelectedIndexChanged'],
+    CollectionView: ['SelectionChanged', 'Scrolled', 'RemainingItemsThresholdReached'],
+    ListView: ['ItemTapped', 'ItemSelected', 'Refreshing', 'Scrolled'],
+    CarouselView: ['PositionChanged', 'CurrentItemChanged'],
+    RefreshView: ['Refreshing'],
+    WebView: ['Navigating', 'Navigated'],
+    SwipeView: ['SwipeStarted', 'SwipeChanging', 'SwipeEnded'],
+  };
   const rememberedEvents = new Map();
 
   function isCommandName(name) {
@@ -581,6 +606,7 @@
     }
     rememberedEvents.set(node.id, remembered);
     for (const name of remembered) addRow(name);
+    for (const name of (CONTROL_EVENTS[node.typeName] || COMMON_EVENTS)) addRow(name);
 
     const commandNames = new Set();
     for (const descriptor of state.properties) {
