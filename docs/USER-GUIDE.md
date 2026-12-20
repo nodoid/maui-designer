@@ -110,6 +110,11 @@ three columns stay side by side: the **Toolbox** on the left, the preview in the
 middle, and the **Inspector** tabs on the right. The columns become thinner to
 fit the window.
 
+Drag the thin line between the preview and the Toolbox, or between the preview
+and the Inspector, to change the width of the columns. The preview area gets
+wider or narrower. Double-click the line to reset the width. The designer keeps
+the widths for the next time you open it.
+
 ## Place controls on the screen
 
 Drag a control from the **Toolbox** and drop it on the canvas. The control

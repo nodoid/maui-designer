@@ -1075,6 +1075,58 @@
   $('btn-toolbox').addEventListener('click', () => setPanelVisible(toolboxPanel, $('btn-toolbox'), !toolboxPanel.classList.contains('open')));
   $('btn-inspector').addEventListener('click', () => setPanelVisible(inspectorPanel, $('btn-inspector'), !inspectorPanel.classList.contains('open')));
 
+  const PREVIEW_MIN_WIDTH = 160;
+  const PANEL_MIN_WIDTH = 90;
+  const workspace = document.querySelector('.workspace');
+
+  function applyPanelWidth(panel, width) {
+    const other = panel === toolboxPanel ? inspectorPanel : toolboxPanel;
+    const otherWidth = other.getBoundingClientRect().width || other.offsetWidth;
+    const max = Math.max(PANEL_MIN_WIDTH, workspace.clientWidth - otherWidth - PREVIEW_MIN_WIDTH);
+    const clamped = Math.max(PANEL_MIN_WIDTH, Math.min(max, Math.round(width)));
+    panel.style.width = clamped + 'px';
+  }
+
+  function setupResizer(handle, panel, growsRight, key) {
+    if (!handle || !panel) return;
+    let saved = 0;
+    try { saved = Number(localStorage.getItem(key)); } catch { saved = 0; }
+    if (saved > 0) applyPanelWidth(panel, saved);
+    handle.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      try { handle.setPointerCapture(event.pointerId); } catch { /* ignore */ }
+      handle.classList.add('dragging');
+      const startX = event.clientX;
+      const startWidth = panel.getBoundingClientRect().width;
+      const onMove = (moveEvent) => {
+        const dx = moveEvent.clientX - startX;
+        applyPanelWidth(panel, startWidth + (growsRight ? dx : -dx));
+      };
+      const stop = () => {
+        handle.classList.remove('dragging');
+        handle.removeEventListener('pointermove', onMove);
+        handle.removeEventListener('pointerup', stop);
+        handle.removeEventListener('pointercancel', stop);
+        try { localStorage.setItem(key, String(Math.round(panel.getBoundingClientRect().width))); } catch { /* ignore */ }
+      };
+      handle.addEventListener('pointermove', onMove);
+      handle.addEventListener('pointerup', stop);
+      handle.addEventListener('pointercancel', stop);
+    });
+    handle.addEventListener('dblclick', () => {
+      panel.style.removeProperty('width');
+      try { localStorage.removeItem(key); } catch { /* ignore */ }
+    });
+  }
+
+  setupResizer($('resizer-left'), toolboxPanel, true, 'maui-designer-toolbox-width');
+  setupResizer($('resizer-right'), inspectorPanel, false, 'maui-designer-inspector-width');
+  window.addEventListener('resize', () => {
+    for (const panel of [toolboxPanel, inspectorPanel]) {
+      if (panel.style.width) applyPanelWidth(panel, Number.parseFloat(panel.style.width));
+    }
+  });
+
   $('toolbox-search').addEventListener('input', renderToolbox);
   $('btn-undo').addEventListener('click', () => sendControl('/api/undo', {}));
   $('btn-redo').addEventListener('click', () => sendControl('/api/redo', {}));
