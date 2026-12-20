@@ -4,7 +4,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-ZIP="${1:-$ROOT/dist/MauiDesigner.Rider-1.0.0.zip}"
+ZIP="${1:-$ROOT/dist/MauiDesigner.Rider-1.1.0.zip}"
 
 if [[ ! -f "$ZIP" ]]; then
   echo "Plugin archive not found: $ZIP" >&2

@@ -2,8 +2,8 @@
 
 The `dist/` folder holds the ready-to-install packages:
 
-- `MauiDesigner.Rider-1.0.0.zip` — JetBrains Rider plugin.
-- `MauiDesigner.Vsix.vsix` — Visual Studio 2026 extension (version 1.0.3).
+- `MauiDesigner.Rider-1.1.0.zip` — JetBrains Rider plugin.
+- `MauiDesigner.Vsix.vsix` — Visual Studio 2026 extension (version 1.1.0).
 
 ## Install in Rider (macOS or Linux)
 
@@ -16,7 +16,7 @@ The script extracts the plugin into the newest `Rider*` settings folder under
 `~/.local/share/JetBrains` (Linux). Restart Rider after the install.
 
 You can also use Rider: **Settings > Plugins > Install Plugin from Disk** and
-select `dist/MauiDesigner.Rider-1.0.0.zip`.
+select `dist/MauiDesigner.Rider-1.1.0.zip`.
 
 ## Install in Visual Studio 2026 (Windows)
 

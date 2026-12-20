@@ -10,7 +10,7 @@ namespace PaulFJohnson.MauiDesigner
 {
     /// <summary>Visual Studio package for the MAUI Designer extension.</summary>
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
-    [InstalledProductRegistration("MAUI Designer", "Visual designer for .NET MAUI XAML pages", "1.0.3")]
+    [InstalledProductRegistration("MAUI Designer", "Visual designer for .NET MAUI XAML pages", "1.1.0")]
     [ProvideMenuResource("Menus.ctmenu", 1)]
     [ProvideOptionPage(typeof(MauiDesignerOptions), "MAUI Designer", "General", 0, 0, true)]
     [ProvideAutoLoad(UIContextGuids80.SolutionExists, PackageAutoLoadFlags.BackgroundLoad)]

@@ -80,7 +80,7 @@ On macOS or Linux:
 
 The build publishes `MauiDesigner.Surface` into `src/MauiDesigner.Rider/surface`
 and runs Gradle. The ZIP is copied to
-`dist/MauiDesigner.Rider-1.0.0.zip`.
+`dist/MauiDesigner.Rider-1.1.0.zip`.
 
 Set `RIDER_PATH` if Rider is not at `/Applications/Rider.app`.
 

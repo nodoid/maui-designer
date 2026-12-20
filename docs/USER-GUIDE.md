@@ -20,8 +20,8 @@ The designer starts a small local web server. It listens only on
 
 Ready-to-install packages are in `dist/`:
 
-- `MauiDesigner.Rider-1.0.0.zip`
-- `MauiDesigner.Vsix.vsix` (version 1.0.3)
+- `MauiDesigner.Rider-1.1.0.zip`
+- `MauiDesigner.Vsix.vsix` (version 1.1.0)
 
 ### Rider on macOS or Linux
 
@@ -32,7 +32,7 @@ Run this from the repository root:
 ```
 
 Or use **Settings > Plugins > Install Plugin from Disk** and select
-`dist/MauiDesigner.Rider-1.0.0.zip`.
+`dist/MauiDesigner.Rider-1.1.0.zip`.
 
 Restart Rider after the install.
 

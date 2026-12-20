@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
-    <Identity Id="PaulFJohnson.MauiDesigner.7d6e5f4a-3b2c-4d1e-9f8a-7b6c5d4e3f2a" Version="1.0.3" Language="en-US" Publisher="Paul F. Johnson" />
+    <Identity Id="PaulFJohnson.MauiDesigner.7d6e5f4a-3b2c-4d1e-9f8a-7b6c5d4e3f2a" Version="1.1.0" Language="en-US" Publisher="Paul F. Johnson" />
     <DisplayName>MAUI Designer</DisplayName>
     <Description xml:space="preserve">A visual designer for .NET MAUI XAML pages in Visual Studio 2026, based on the WinUI designer architecture. Shows a live layout, a MAUI-only toolbox, a property grid, an outline and the XAML source. Requires the .NET 11 runtime.</Description>
     <MoreInfo>https://github.com/nodoid/maui-designer</MoreInfo>

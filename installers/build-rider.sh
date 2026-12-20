@@ -17,5 +17,5 @@ cd src/MauiDesigner.Rider
 
 cd "$ROOT"
 mkdir -p dist
-cp src/MauiDesigner.Rider/build/distributions/MauiDesigner.Rider-1.0.0.zip dist/
-echo "Built dist/MauiDesigner.Rider-1.0.0.zip"
+cp src/MauiDesigner.Rider/build/distributions/MauiDesigner.Rider-1.1.0.zip dist/
+echo "Built dist/MauiDesigner.Rider-1.1.0.zip"
