@@ -262,15 +262,22 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .narrow-only { display: none; }
 #btn-toolbox.active, #btn-inspector.active { border-color: var(--accent); color: var(--accent); }
 
+.drawer-tabs { gap: 4px; padding: 8px 8px 0; border-bottom: 1px solid var(--border); }
+.drawer-tab {
+  flex: 1 1 0; padding: 5px 8px; border-radius: 6px 6px 0 0;
+  border-bottom: none; color: var(--muted); background: transparent;
+}
+.drawer-tab:hover { color: var(--text); }
+.drawer-tab.active { background: var(--panel-2); color: var(--text); border-color: var(--border); }
+
 @media (max-width: 900px) {
   .narrow-only { display: flex; }
   .workspace { position: relative; overflow: hidden; }
   .toolbox-panel, .inspector-panel {
-    position: absolute; top: 0; bottom: 0; z-index: 500;
-    display: none; box-shadow: 0 0 24px rgba(0, 0, 0, 0.5);
+    position: absolute; top: 0; bottom: 0; left: 0; z-index: 500;
+    width: 260px; display: none; box-shadow: 0 0 24px rgba(0, 0, 0, 0.5);
   }
-  .toolbox-panel { left: 0; width: 200px; }
-  .inspector-panel { right: 0; width: 250px; }
+  .toolbox-panel h2 { display: none; }
   .toolbox-panel.open, .inspector-panel.open { display: flex; }
   .canvas-area { justify-content: flex-start; padding: 12px; }
 }

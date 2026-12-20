@@ -75,7 +75,7 @@
     parents = new Map();
     indexNode(state.root, null);
     toolboxByType = new Map(state.toolbox.map((item) => [item.typeName, item]));
-    if (!toolboxRendered) { renderToolbox(); toolboxRendered = true; }
+    if (!toolboxRendered || !$('toolbox').children.length) { renderToolbox(); toolboxRendered = true; }
     updateToolbar();
     renderCanvas();
     renderProperties();
@@ -1062,6 +1062,12 @@
 
   const toolboxPanel = document.querySelector('.toolbox-panel');
   const inspectorPanel = document.querySelector('.inspector-panel');
+  function syncDrawerTabs() {
+    document.querySelectorAll('.drawer-tab').forEach((tab) => {
+      const panel = tab.dataset.drawer === 'toolbox' ? toolboxPanel : inspectorPanel;
+      tab.classList.toggle('active', panel.classList.contains('open'));
+    });
+  }
   function setPanelVisible(panel, button, visible) {
     panel.classList.toggle('open', visible);
     button.classList.toggle('active', visible);
@@ -1071,7 +1077,15 @@
       otherPanel.classList.remove('open');
       otherButton.classList.remove('active');
     }
+    syncDrawerTabs();
   }
+  document.querySelectorAll('.drawer-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const showToolbox = tab.dataset.drawer === 'toolbox';
+      setPanelVisible(toolboxPanel, $('btn-toolbox'), showToolbox);
+      setPanelVisible(inspectorPanel, $('btn-inspector'), !showToolbox);
+    });
+  });
   $('btn-toolbox').addEventListener('click', () => setPanelVisible(toolboxPanel, $('btn-toolbox'), !toolboxPanel.classList.contains('open')));
   $('btn-inspector').addEventListener('click', () => setPanelVisible(inspectorPanel, $('btn-inspector'), !inspectorPanel.classList.contains('open')));
 

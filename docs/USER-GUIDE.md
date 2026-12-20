@@ -106,7 +106,8 @@ reopen it.
   - **XAML**: read-only XAML for the current state.
 
 If the tool window is narrow, the **Toolbox** and **Inspector** buttons in the
-toolbar open and close the side panels.
+toolbar open one side drawer. The drawer has **Toolbox** and **Inspector** tabs
+at the top, so you can switch between them without closing it.
 
 ## Place controls on the screen
 
