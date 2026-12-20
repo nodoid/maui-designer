@@ -75,10 +75,9 @@
     parents = new Map();
     indexNode(state.root, null);
     toolboxByType = new Map(state.toolbox.map((item) => [item.typeName, item]));
-    if (!toolboxRendered || !$('toolbox').children.length) { renderToolbox(); toolboxRendered = true; }
+    if (!toolboxRendered) { renderToolbox(); toolboxRendered = true; }
     updateToolbar();
     renderCanvas();
-    renderUiPreview();
     renderProperties();
     renderOutline();
     renderXaml();
@@ -1061,50 +1060,8 @@
     $('xaml-editor').value = text;
   }
 
-  function renderUiPreview() {
-    const host = $('ui-preview');
-    if (!host) return;
-    host.innerHTML = '';
-    if (!state) return;
-    const available = 284;
-    const scale = Math.min(1, available / Math.max(1, state.viewportWidth));
-    const stage = document.createElement('div');
-    stage.className = 'ui-preview-stage';
-    stage.style.width = Math.round(state.viewportWidth * scale) + 'px';
-    stage.style.height = Math.round(state.viewportHeight * scale) + 'px';
-    const screen = document.createElement('div');
-    screen.className = 'ui-preview-screen';
-    screen.style.width = state.viewportWidth + 'px';
-    screen.style.height = state.viewportHeight + 'px';
-    screen.style.transform = 'scale(' + scale + ')';
-    screen.style.transformOrigin = 'top left';
-    renderPreviewNode(screen, state.root, 0);
-    stage.appendChild(screen);
-    host.appendChild(stage);
-  }
-
-  function renderPreviewNode(parent, node, depth) {
-    const el = document.createElement('div');
-    const isLayout = isContainer(node);
-    el.className = 'el el-' + node.typeName.toLowerCase() + (isLayout ? ' el-layout' : '');
-    el.style.left = node.bounds.x + 'px';
-    el.style.top = node.bounds.y + 'px';
-    el.style.width = Math.max(0, node.bounds.width) + 'px';
-    el.style.height = Math.max(0, node.bounds.height) + 'px';
-    el.style.zIndex = String(depth + 1);
-    decorateNode(el, node);
-    parent.appendChild(el);
-    for (const child of node.children) renderPreviewNode(el, child, depth + 1);
-  }
-
   const toolboxPanel = document.querySelector('.toolbox-panel');
   const inspectorPanel = document.querySelector('.inspector-panel');
-  const narrowQuery = window.matchMedia('(max-width: 900px)');
-  const drawerTabs = $('drawer-tabs');
-  const uiPanel = $('ui-panel');
-  let activeDrawerTab = 'toolbox';
-  let drawerOpen = false;
-
   function setPanelVisible(panel, button, visible) {
     panel.classList.toggle('open', visible);
     button.classList.toggle('active', visible);
@@ -1115,54 +1072,7 @@
       otherButton.classList.remove('active');
     }
   }
-
-  function setInspectorTab(name) {
-    document.querySelectorAll('.inspector-panel .tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
-    document.querySelectorAll('.inspector-panel .tab-body').forEach((body) => {
-      body.classList.toggle('active', body.id === 'tab-' + name);
-    });
-  }
-
-  function syncDrawerTabs() {
-    drawerTabs.querySelectorAll('.drawer-tab').forEach((tab) => {
-      tab.classList.toggle('active', tab.dataset.drawer === activeDrawerTab);
-    });
-  }
-
-  function showDrawerTab(name) {
-    activeDrawerTab = name;
-    drawerOpen = true;
-    drawerTabs.classList.add('open');
-    toolboxPanel.classList.toggle('open', name === 'toolbox');
-    uiPanel.classList.toggle('open', name === 'ui');
-    const isInspector = name !== 'toolbox' && name !== 'ui';
-    inspectorPanel.classList.toggle('open', isInspector);
-    $('btn-toolbox').classList.add('active');
-    syncDrawerTabs();
-    if (isInspector) setInspectorTab(name);
-    if (name === 'ui') renderUiPreview();
-  }
-
-  function closeDrawer() {
-    drawerOpen = false;
-    drawerTabs.classList.remove('open');
-    toolboxPanel.classList.remove('open');
-    uiPanel.classList.remove('open');
-    inspectorPanel.classList.remove('open');
-    $('btn-toolbox').classList.remove('active');
-  }
-
-  drawerTabs.querySelectorAll('.drawer-tab').forEach((tab) => {
-    tab.addEventListener('click', () => showDrawerTab(tab.dataset.drawer));
-  });
-
-  $('btn-toolbox').addEventListener('click', () => {
-    if (narrowQuery.matches) {
-      if (drawerOpen) closeDrawer(); else showDrawerTab(activeDrawerTab);
-      return;
-    }
-    setPanelVisible(toolboxPanel, $('btn-toolbox'), !toolboxPanel.classList.contains('open'));
-  });
+  $('btn-toolbox').addEventListener('click', () => setPanelVisible(toolboxPanel, $('btn-toolbox'), !toolboxPanel.classList.contains('open')));
   $('btn-inspector').addEventListener('click', () => setPanelVisible(inspectorPanel, $('btn-inspector'), !inspectorPanel.classList.contains('open')));
 
   $('toolbox-search').addEventListener('input', renderToolbox);
@@ -1184,13 +1094,12 @@
     sendControl('/api/viewport', { width, height });
   });
 
-  document.querySelectorAll('.inspector-panel .tab').forEach((tab) => {
+  document.querySelectorAll('.tab').forEach((tab) => {
     tab.addEventListener('click', () => {
-      setInspectorTab(tab.dataset.tab);
-      if (drawerOpen) {
-        activeDrawerTab = tab.dataset.tab;
-        syncDrawerTabs();
-      }
+      document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t === tab));
+      document.querySelectorAll('.tab-body').forEach((body) => {
+        body.classList.toggle('active', body.id === 'tab-' + tab.dataset.tab);
+      });
     });
   });
 

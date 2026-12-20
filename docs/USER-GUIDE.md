@@ -105,11 +105,10 @@ reopen it.
     then animation options.
   - **XAML**: read-only XAML for the current state.
 
-If the tool window is narrow, the **Toolbox** button in the toolbar opens one
-side drawer. The drawer has these tabs, in order: **Toolbox**, **UI**,
-**Outline**, **Properties**, **Events**, and **XAML**. The **UI** tab shows a
-scaled preview of the page as it will look on the screen. Click the **Toolbox**
-button again to close the drawer.
+The layout is the same in Visual Studio and Rider. In a narrow tool window, all
+three columns stay side by side: the **Toolbox** on the left, the preview in the
+middle, and the **Inspector** tabs on the right. The columns become thinner to
+fit the window.
 
 ## Place controls on the screen
 
