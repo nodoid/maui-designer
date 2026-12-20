@@ -14,7 +14,6 @@
       <button id="btn-redo" title="Redo (Ctrl+Y)">Redo</button>
       <button id="btn-delete" title="Delete selected element">Delete</button>
       <button id="btn-save" class="primary" title="Save the XAML file">Save</button>
-      <button id="btn-xaml" class="active" title="Show or hide the XAML source">XAML</button>
     </div>
     <div class="group narrow-only">
       <button id="btn-toolbox" title="Show or hide the toolbox">Toolbox</button>
@@ -56,17 +55,17 @@
 
     <aside class="panel inspector-panel">
       <div class="tabs">
-        <button class="tab active" data-tab="properties">Properties</button>
-        <button class="tab" data-tab="outline">Outline</button>
-        <button class="tab" data-tab="events">Events</button>
+        <button class="tab active" data-tab="outline">Outline</button>
+        <button class="tab" data-tab="properties">Properties</button>
+        <button class="tab" data-tab="events" title="Events and Animation">Events and Animation</button>
         <button class="tab" data-tab="xaml">XAML</button>
       </div>
-      <div id="tab-properties" class="tab-body active">
+      <div id="tab-outline" class="tab-body active">
+        <div id="outline" class="outline"></div>
+      </div>
+      <div id="tab-properties" class="tab-body">
         <div id="selection-info" class="selection-info"></div>
         <div id="properties" class="properties"></div>
-      </div>
-      <div id="tab-outline" class="tab-body">
-        <div id="outline" class="outline"></div>
       </div>
       <div id="tab-events" class="tab-body">
         <div id="events" class="properties"></div>
@@ -76,14 +75,6 @@
       </div>
     </aside>
   </main>
-
-  <section id="xaml-pane" class="xaml-pane">
-    <div class="xaml-pane-header">
-      <span>XAML source</span>
-      <button id="btn-xaml-hide" title="Hide the XAML source">Hide</button>
-    </div>
-    <textarea id="xaml-source" class="xaml-editor" spellcheck="false" readonly></textarea>
-  </section>
   </div>
 
   <div id="toast" class="toast hidden"></div>

@@ -634,9 +634,191 @@
     SwipeView: ['SwipeStarted', 'SwipeChanging', 'SwipeEnded'],
   };
   const rememberedEvents = new Map();
+  const ANIMATIONS = [
+    { name: 'FadeTo', target: 'Opacity', placeholder: '0.5', hint: 'Target opacity from 0 to 1.' },
+    { name: 'TranslateTo', target: 'X, Y', placeholder: '0, 100', hint: 'Target X and Y offset in pixels.' },
+    { name: 'RotateTo', target: 'Degrees', placeholder: '45', hint: 'Target Z rotation in degrees.' },
+    { name: 'RotateXTo', target: 'Degrees', placeholder: '45', hint: 'Target X rotation in degrees.' },
+    { name: 'RotateYTo', target: 'Degrees', placeholder: '45', hint: 'Target Y rotation in degrees.' },
+    { name: 'ScaleTo', target: 'Scale', placeholder: '1.5', hint: 'Target scale factor.' },
+    { name: 'ScaleXTo', target: 'Scale X', placeholder: '1.5', hint: 'Target X scale factor.' },
+    { name: 'ScaleYTo', target: 'Scale Y', placeholder: '1.5', hint: 'Target Y scale factor.' },
+    { name: 'RelScaleTo', target: 'Scale change', placeholder: '0.5', hint: 'Relative scale change.' },
+    { name: 'RelRotateTo', target: 'Degree change', placeholder: '90', hint: 'Relative rotation change in degrees.' },
+    { name: 'LayoutTo', target: 'X, Y, Width, Height', placeholder: '0, 0, 200, 80', hint: 'Target bounds in pixels.' },
+    { name: 'CancelAnimations', target: '', placeholder: '', hint: 'Stop animations and reset the preview.' },
+  ];
+  const EASINGS = ['Linear', 'SinIn', 'SinOut', 'SinInOut', 'CubicIn', 'CubicOut', 'CubicInOut', 'BounceIn', 'BounceOut', 'SpringIn', 'SpringOut'];
+  const EASING_CSS = {
+    Linear: 'linear', SinIn: 'cubic-bezier(0.12, 0, 0.39, 0)', SinOut: 'cubic-bezier(0.61, 1, 0.88, 1)',
+    SinInOut: 'ease-in-out', CubicIn: 'cubic-bezier(0.32, 0, 0.67, 0)', CubicOut: 'cubic-bezier(0.33, 1, 0.68, 1)',
+    CubicInOut: 'cubic-bezier(0.65, 0, 0.35, 1)', BounceIn: 'cubic-bezier(0.36, 0, 0.66, -0.56)', BounceOut: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+    SpringIn: 'cubic-bezier(0.5, 0, 0.75, 0)', SpringOut: 'cubic-bezier(0.22, 1, 0.36, 1)',
+  };
+  let animationChoice = 'FadeTo';
+  let animationTarget = '';
+  let animationDuration = '250';
+  let animationEasing = 'CubicInOut';
 
   function isCommandName(name) {
     return name.endsWith('Command') || name.endsWith('CommandParameter');
+  }
+
+  function animationNumbers(value, count) {
+    const parts = value.split(',').map((part) => Number.parseFloat(part.trim()));
+    return parts.length === count && parts.every((part) => Number.isFinite(part)) ? parts : null;
+  }
+
+  function renderAnimationPreview(node, animation, target, duration, easing) {
+    renderCanvas();
+    const el = surface.querySelector(`.el[data-id="${node.id}"]`);
+    if (!el) return;
+    if (animation.name === 'CancelAnimations') {
+      showToast('Animations cancelled', true);
+      return;
+    }
+
+    const raw = target.trim() || animation.placeholder;
+    const values = animationNumbers(raw, animation.name === 'TranslateTo' || animation.name === 'LayoutTo' ? (animation.name === 'LayoutTo' ? 4 : 2) : 1);
+    if (!values) {
+      showToast(`Enter ${animation.target} for ${animation.name}`);
+      return;
+    }
+
+    const ms = Math.max(0, Number.parseFloat(duration) || 250);
+    const cssEase = EASING_CSS[easing] || 'ease';
+    let opacity = null;
+    let transform = null;
+    let box = null;
+    switch (animation.name) {
+      case 'FadeTo': opacity = Math.max(0, Math.min(1, values[0])); break;
+      case 'TranslateTo': transform = `translate(${values[0]}px, ${values[1]}px)`; break;
+      case 'RotateTo': transform = `rotate(${values[0]}deg)`; break;
+      case 'RotateXTo': transform = `perspective(600px) rotateX(${values[0]}deg)`; break;
+      case 'RotateYTo': transform = `perspective(600px) rotateY(${values[0]}deg)`; break;
+      case 'ScaleTo': transform = `scale(${values[0]})`; break;
+      case 'ScaleXTo': transform = `scaleX(${values[0]})`; break;
+      case 'ScaleYTo': transform = `scaleY(${values[0]})`; break;
+      case 'RelScaleTo': transform = `scale(${(Number.parseFloat(node.properties.Scale ?? '1') || 1) + values[0]})`; break;
+      case 'RelRotateTo': transform = `rotate(${(Number.parseFloat(node.properties.Rotation ?? '0') || 0) + values[0]}deg)`; break;
+      case 'LayoutTo': box = values; break;
+      default: break;
+    }
+
+    const transition = [`opacity ${ms}ms ${cssEase}`, `transform ${ms}ms ${cssEase}`, `left ${ms}ms ${cssEase}`, `top ${ms}ms ${cssEase}`, `width ${ms}ms ${cssEase}`, `height ${ms}ms ${cssEase}`].join(', ');
+    el.style.transition = transition;
+    void el.offsetWidth;
+    requestAnimationFrame(() => {
+      if (opacity !== null) el.style.opacity = String(opacity);
+      if (transform !== null) el.style.transform = transform;
+      if (box !== null) {
+        el.style.left = box[0] + 'px';
+        el.style.top = box[1] + 'px';
+        el.style.width = Math.max(0, box[2]) + 'px';
+        el.style.height = Math.max(0, box[3]) + 'px';
+      }
+    });
+  }
+
+  function renderAnimationSection(box, node) {
+    const header = document.createElement('div');
+    header.className = 'prop-category';
+    header.textContent = 'Animation';
+    box.appendChild(header);
+
+    const choice = ANIMATIONS.find((item) => item.name === animationChoice) || ANIMATIONS[0];
+    const animationRow = document.createElement('div');
+    animationRow.className = 'prop-row';
+    const animationLabel = document.createElement('label');
+    animationLabel.textContent = 'Animation';
+    animationRow.appendChild(animationLabel);
+    const animationSelect = document.createElement('select');
+    for (const item of ANIMATIONS) {
+      const option = document.createElement('option');
+      option.value = item.name;
+      option.textContent = item.name;
+      animationSelect.appendChild(option);
+    }
+    animationSelect.value = choice.name;
+    animationRow.appendChild(animationSelect);
+    box.appendChild(animationRow);
+
+    const targetRow = document.createElement('div');
+    targetRow.className = 'prop-row';
+    const targetLabel = document.createElement('label');
+    targetRow.appendChild(targetLabel);
+    const targetInput = document.createElement('input');
+    targetInput.type = 'text';
+    targetInput.value = animationTarget;
+    targetRow.appendChild(targetInput);
+    box.appendChild(targetRow);
+
+    const durationRow = document.createElement('div');
+    durationRow.className = 'prop-row';
+    const durationLabel = document.createElement('label');
+    durationLabel.textContent = 'Duration (ms)';
+    durationRow.appendChild(durationLabel);
+    const durationInput = document.createElement('input');
+    durationInput.type = 'number';
+    durationInput.min = '0';
+    durationInput.step = '50';
+    durationInput.value = animationDuration;
+    durationRow.appendChild(durationInput);
+    box.appendChild(durationRow);
+
+    const easingRow = document.createElement('div');
+    easingRow.className = 'prop-row';
+    const easingLabel = document.createElement('label');
+    easingLabel.textContent = 'Easing';
+    easingRow.appendChild(easingLabel);
+    const easingSelect = document.createElement('select');
+    for (const easing of EASINGS) {
+      const option = document.createElement('option');
+      option.value = easing;
+      option.textContent = easing;
+      easingSelect.appendChild(option);
+    }
+    easingSelect.value = animationEasing;
+    easingRow.appendChild(easingSelect);
+    box.appendChild(easingRow);
+
+    const hint = document.createElement('div');
+    hint.className = 'animation-hint';
+    box.appendChild(hint);
+    const syncAnimation = () => {
+      const current = ANIMATIONS.find((item) => item.name === animationSelect.value) || ANIMATIONS[0];
+      targetLabel.textContent = current.target || 'Target';
+      targetInput.disabled = !current.target;
+      targetInput.placeholder = current.placeholder;
+      hint.textContent = current.hint;
+    };
+    syncAnimation();
+
+    animationSelect.addEventListener('change', () => {
+      animationChoice = animationSelect.value;
+      animationTarget = '';
+      targetInput.value = '';
+      syncAnimation();
+    });
+    targetInput.addEventListener('input', () => { animationTarget = targetInput.value; });
+    durationInput.addEventListener('input', () => { animationDuration = durationInput.value; });
+    easingSelect.addEventListener('change', () => { animationEasing = easingSelect.value; });
+
+    const actions = document.createElement('div');
+    actions.className = 'animation-actions';
+    const previewButton = document.createElement('button');
+    previewButton.className = 'primary';
+    previewButton.textContent = 'Preview';
+    previewButton.addEventListener('click', () => {
+      const current = ANIMATIONS.find((item) => item.name === animationSelect.value) || ANIMATIONS[0];
+      renderAnimationPreview(node, current, targetInput.value, durationInput.value, easingSelect.value);
+    });
+    const resetButton = document.createElement('button');
+    resetButton.textContent = 'Reset';
+    resetButton.addEventListener('click', () => renderCanvas());
+    actions.appendChild(previewButton);
+    actions.appendChild(resetButton);
+    box.appendChild(actions);
   }
 
   function renderEvents(node) {
@@ -646,6 +828,7 @@
     info.className = 'selection-info';
     info.innerHTML = `<strong>${escapeHtml(node.typeName)}</strong>${node.name ? ' · ' + escapeHtml(node.name) : ''}`;
     box.appendChild(info);
+    renderAnimationSection(box, node);
     const header = document.createElement('div');
     header.className = 'prop-category';
     header.textContent = 'Events and commands';
@@ -793,17 +976,7 @@
   function renderXaml() {
     const text = state ? state.xaml : '';
     $('xaml-editor').value = text;
-    $('xaml-source').value = text;
   }
-
-  const xamlPane = $('xaml-pane');
-  const xamlButton = $('btn-xaml');
-  function setXamlVisible(visible) {
-    xamlPane.classList.toggle('hidden', !visible);
-    xamlButton.classList.toggle('active', visible);
-  }
-  xamlButton.addEventListener('click', () => setXamlVisible(xamlPane.classList.contains('hidden')));
-  $('btn-xaml-hide').addEventListener('click', () => setXamlVisible(false));
 
   const toolboxPanel = document.querySelector('.toolbox-panel');
   const inspectorPanel = document.querySelector('.inspector-panel');

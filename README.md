@@ -17,10 +17,9 @@ Licence: **DILLIGAF** (see [LICENSE](LICENSE))
 - Free placement on the canvas. Drag a control from the toolbox to a point on the screen, or drag a selected control to move it. The position writes to the `.xaml` file as `TranslationX` and `TranslationY`, or as `AbsoluteLayout.LayoutBounds` inside an `AbsoluteLayout`.
 - Property grid with validation for the selected control.
 - `Command` and `CommandParameter` boxes for controls that use them (`Button`, `ImageButton`, `SearchBar`, and `RefreshView`).
-- Events and commands tab for the selected control. It shows `Clicked`, `Command`, `CommandParameter`, and other event rows. A removed event or command row stays visible and empty.
+- **Events and Animation** tab for the selected control. It shows an Animation section with all MAUI `ViewExtensions` animations (FadeTo, TranslateTo, RotateTo, RotateXTo, RotateYTo, ScaleTo, ScaleXTo, ScaleYTo, RelScaleTo, RelRotateTo, LayoutTo, CancelAnimations), duration, easing, and a canvas Preview button. Below it are `Clicked`, `Command`, `CommandParameter`, and other event rows. A removed event or command row stays visible and empty.
 - Code-behind boilerplate in the `.xaml.cs` file for events and commands. The designer adds handler methods and `ICommand` properties in a marked block. The designer removes them when the event or command is removed.
-- Outline view of the page tree.
-- XAML source pane under the canvas, with a XAML toolbar button to show or hide it.
+- Inspector tabs in this order: **Outline**, **Properties**, **Events and Animation**, **XAML**. The **XAML** tab shows read-only XAML for the current state.
 - Changes write back to the `.xaml` file automatically. Undo, redo, delete, and the Save button are still available.
 - Implicit MAUI namespaces are supported (`x:Class` without an `xmlns` line).
 
@@ -71,12 +70,12 @@ See [installers/README.md](installers/README.md) for details.
    XAML** in the tool window toolbar to reload the active XAML file.
 4. Drag controls from the toolbox to the place you want on the screen. Drag a
    selected control to move it. The position writes to the `.xaml` file.
-   Edit properties, events, and commands. Changes write to the XAML file
-   automatically.
+   Edit properties, events, commands, and animations. Changes write to the
+   XAML file automatically.
 
 ## Documentation
 
-- [User Guide](docs/USER-GUIDE.md): install, open, edit, events and commands,
+- [User Guide](docs/USER-GUIDE.md): install, open, edit, events and animation,
   code-behind, images, shortcuts, and troubleshooting.
 - [Developer Guide](docs/DEVELOPER-GUIDE.md): architecture, build and test steps,
   code-behind generation, and release check list.
@@ -135,7 +134,8 @@ Coverage results are written to `coverage/coverage.cobertura.xml`.
   surface starts, and the designer UI shows the sample page.
 - Visual Studio 2026 18.12.2 on Windows 11 (Parallels VM): extension installs,
   the package loads, **Tools > MAUI Designer > Open MAUI Designer** opens the
-  tool window, the surface starts, and the designer UI shows the sample page.
+  designer as a docked tab, the surface starts, and the designer UI shows the
+  sample page.
 
 ## Project layout
 

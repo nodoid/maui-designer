@@ -136,11 +136,15 @@ The UI is plain HTML, CSS, and JavaScript in
 
 - `index.html`: layout, toolbar, panels, tabs.
 - `styles.css`: theme and responsive layout for narrow tool windows.
-- `app.js`: state rendering, canvas, properties, events, outline, and XAML.
+- `app.js`: state rendering, canvas, properties, events, animation preview,
+  outline, and XAML.
 
-The Events tab builds rows from current event attributes, remembered event
-names, control event lists (`CONTROL_EVENTS`), and command descriptors. Empty
-rows stay visible so the user can clear or change a value.
+The inspector tab order is Outline, Properties, Events and Animation, XAML.
+The Events and Animation tab builds an Animation section from the `ANIMATIONS`
+and `EASINGS` lists. Preview uses CSS transitions on the canvas only. Below
+that, event rows come from current event attributes, remembered event names,
+control event lists (`CONTROL_EVENTS`), and command descriptors. Empty rows
+stay visible so the user can clear or change a value.
 
 When the user drops a toolbox item on the canvas, the UI finds the nearest
 multi-child container (skipping single-child containers that already have a

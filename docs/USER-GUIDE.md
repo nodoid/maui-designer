@@ -70,20 +70,18 @@ file. Close the tab and use the menu command again to reopen it.
 
 ## Designer layout
 
-- **Toolbar**: Undo, Redo, Delete, Save, XAML toggle, device size selector,
-  file path, and save state.
-  - **XAML** shows or hides the XAML source pane under the canvas.
-  - The device selector changes the preview size.
+- **Toolbar**: Undo, Redo, Delete, Save, device size selector, file path, and
+  save state. The device selector changes the preview size.
 - **Toolbox** (left): MAUI controls and layouts. Drag a control onto the
   canvas, or click a control to add it under the selected container.
 - **Canvas** (middle): live layout preview. Click a control to select it.
   Drag it to move it on the screen. Use the corner handles to resize it.
-- **Inspector** (right): four tabs.
-  - **Properties**: property boxes for the selected control, with validation.
+- **Inspector** (right): four tabs in this order:
   - **Outline**: page tree. Click a row to select that control.
-  - **Events**: event, command, and command parameter boxes.
+  - **Properties**: property boxes for the selected control, with validation.
+  - **Events and Animation**: animation options, then event, command, and
+    command parameter boxes.
   - **XAML**: read-only XAML for the current state.
-- **XAML source pane**: read-only XAML under the canvas.
 
 If the tool window is narrow, the **Toolbox** and **Inspector** buttons in the
 toolbar open and close the side panels.
@@ -125,9 +123,21 @@ The designer validates values. For example, a number box rejects text.
 The XAML file on disk is saved automatically after each change, including
 placement, moves, and resizes. Undo and redo also write the file.
 
-## Events and commands
+## Events and Animation
 
-The **Events** tab shows rows for the selected control.
+The **Events and Animation** tab has an **Animation** section at the top.
+
+- The **Animation** list has all MAUI `ViewExtensions` animations: `FadeTo`,
+  `TranslateTo`, `RotateTo`, `RotateXTo`, `RotateYTo`, `ScaleTo`, `ScaleXTo`,
+  `ScaleYTo`, `RelScaleTo`, `RelRotateTo`, `LayoutTo`, and `CancelAnimations`.
+- Enter the target value, duration in milliseconds, and easing.
+- Click **Preview** to play the animation on the selected control on the
+  canvas. Click **Reset** to remove the preview.
+- The animation preview changes the canvas only. It does not change the XAML
+  file.
+
+Below the Animation section are the event and command rows for the selected
+control.
 
 - Each control shows its main event boxes. For example, `Button` shows
   `Clicked`, `Pressed`, and `Released`. A page shows `Appearing`,
@@ -141,7 +151,7 @@ The **Events** tab shows rows for the selected control.
   it.
 
 You can also edit `Command` and `CommandParameter` in the **Properties** tab.
-The **Events** tab shows the same values.
+The **Events and Animation** tab shows the same values.
 
 ## Code-behind generation
 
