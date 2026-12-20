@@ -142,10 +142,11 @@ You can also type `TranslationX` and `TranslationY` in the **Properties** tab.
 
 The designer validates values. For example, a number box rejects text.
 
-Every bindable property shows two boxes: a value box and a **Binding** box.
-Enter a literal value in the value box, or enter a binding in the Binding box,
-such as `{Binding IsBusy}`. You can type the path alone, such as `IsBusy`,
-and the designer adds `{Binding ...}` for you.
+Every bindable property shows a value box and a **Binding** box. Tick
+**Binding** to enter a binding, such as `{Binding IsBusy}`. The value box is
+disabled while the binding is used. Clear the **Binding** box or untick
+**Binding** to use the value box again. You can type the path alone, such as
+`IsBusy`, and the designer adds `{Binding ...}` for you.
 
 For example, `Progress` shows a number box and a Binding box. Enter a number
 from 0 to 1, or enter a binding such as `{Binding DownloadProgress}`.

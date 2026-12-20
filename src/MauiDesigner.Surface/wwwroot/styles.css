@@ -226,8 +226,12 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .prop-row label { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-top: 5px; }
 .prop-fields { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .binding-line { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.binding-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px; flex: 0 0 auto; }
+.binding-toggle { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px; flex: 0 0 auto; cursor: pointer; }
+.binding-toggle input { width: auto; margin: 0; }
 .binding-line input { flex: 1 1 auto; width: 100%; min-width: 0; font-size: 11px; }
+.binding-line .binding-check { flex: 0 0 auto; width: auto; }
+.prop-row input:disabled, .prop-row select:disabled { opacity: 0.45; cursor: not-allowed; }
+.prop-value.binding-disabled .prop-swatch { opacity: 0.4; }
 .prop-row input, .prop-row select { width: 100%; min-width: 0; }
 .prop-row input[type="checkbox"] { width: auto; justify-self: start; }
 .prop-value { display: flex; gap: 4px; align-items: center; }

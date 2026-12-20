@@ -590,6 +590,7 @@
 
     const groups = new Map();
     for (const descriptor of state.properties) {
+      if (isCommandName(descriptor.name)) continue;
       if (!groups.has(descriptor.category)) groups.set(descriptor.category, []);
       groups.get(descriptor.category).push(descriptor);
     }
@@ -967,9 +968,13 @@
 
     const bindingLine = document.createElement('div');
     bindingLine.className = 'binding-line';
-    const bindingLabel = document.createElement('span');
-    bindingLabel.className = 'binding-label';
-    bindingLabel.textContent = 'Binding';
+    const bindingLabel = document.createElement('label');
+    bindingLabel.className = 'binding-toggle';
+    const bindingCheck = document.createElement('input');
+    bindingCheck.type = 'checkbox';
+    bindingCheck.className = 'binding-check';
+    bindingLabel.appendChild(bindingCheck);
+    bindingLabel.appendChild(document.createTextNode('Binding'));
     bindingLine.appendChild(bindingLabel);
     const bindingInput = document.createElement('input');
     bindingInput.type = 'text';
@@ -982,19 +987,51 @@
     const literalValue = () => input.type === 'checkbox'
       ? (input.checked ? 'True' : 'False')
       : input.value.trim();
+    let hadBinding = isBinding;
+    const setBindingMode = (bindingMode) => {
+      bindingCheck.checked = bindingMode;
+      input.disabled = bindingMode;
+      bindingInput.disabled = !bindingMode;
+      valueControl.classList.toggle('binding-disabled', bindingMode);
+    };
+    setBindingMode(isBinding);
 
     input.addEventListener('change', () => {
       bindingInput.value = '';
+      hadBinding = false;
+      setBindingMode(false);
       sendControl('/api/property', { elementId: node.id, name: descriptor.name, value: literalValue() });
+    });
+    bindingCheck.addEventListener('change', () => {
+      if (bindingCheck.checked) {
+        setBindingMode(true);
+        bindingInput.focus();
+        return;
+      }
+
+      bindingInput.value = '';
+      setBindingMode(false);
+      if (hadBinding) {
+        hadBinding = false;
+        sendControl('/api/property', { elementId: node.id, name: descriptor.name, value: literalValue() });
+      }
     });
     bindingInput.addEventListener('change', () => {
       let valueText = bindingInput.value.trim();
-      if (valueText && !valueText.startsWith('{')) valueText = '{Binding ' + valueText + '}';
-      sendControl('/api/property', {
-        elementId: node.id,
-        name: descriptor.name,
-        value: valueText || literalValue(),
-      });
+      if (!valueText) {
+        bindingInput.value = '';
+        setBindingMode(false);
+        if (hadBinding) {
+          hadBinding = false;
+          sendControl('/api/property', { elementId: node.id, name: descriptor.name, value: literalValue() });
+        }
+        return;
+      }
+
+      if (!valueText.startsWith('{')) valueText = '{Binding ' + valueText + '}';
+      hadBinding = true;
+      setBindingMode(true);
+      sendControl('/api/property', { elementId: node.id, name: descriptor.name, value: valueText });
     });
     blurOnEnter(input);
     blurOnEnter(bindingInput);

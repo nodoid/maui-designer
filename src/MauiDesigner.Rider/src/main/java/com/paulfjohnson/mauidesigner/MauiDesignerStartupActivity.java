@@ -1,5 +1,6 @@
 package com.paulfjohnson.mauidesigner;
 
+import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent;
 import com.intellij.openapi.fileEditor.FileEditorManagerListener;
@@ -40,6 +41,13 @@ public final class MauiDesignerStartupActivity implements ProjectActivity {
     }
 
     private static void autoOpen(Project project, VirtualFile file) {
+        ApplicationManager.getApplication().invokeLater(() -> autoOpenOnEdt(project, file));
+    }
+
+    private static void autoOpenOnEdt(Project project, VirtualFile file) {
+        if (project.isDisposed()) {
+            return;
+        }
         MauiDesignerSettings settings = MauiDesignerSettings.getInstance();
         if (settings == null || !settings.openDesignerOnXamlSelection) {
             return;
