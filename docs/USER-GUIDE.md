@@ -105,9 +105,9 @@ reopen it.
     then animation options.
   - **XAML**: read-only XAML for the current state.
 
-If the tool window is narrow, the **Toolbox** and **Inspector** buttons in the
-toolbar open one side drawer. The drawer has **Toolbox** and **Inspector** tabs
-at the top, so you can switch between them without closing it.
+If the tool window is narrow, the **Toolbox** button in the toolbar opens one
+side drawer that shows the **Toolbox** and the **Inspector** together. Click the
+button again to close the drawer.
 
 ## Place controls on the screen
 

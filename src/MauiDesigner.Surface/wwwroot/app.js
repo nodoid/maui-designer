@@ -1062,13 +1062,14 @@
 
   const toolboxPanel = document.querySelector('.toolbox-panel');
   const inspectorPanel = document.querySelector('.inspector-panel');
-  function syncDrawerTabs() {
-    document.querySelectorAll('.drawer-tab').forEach((tab) => {
-      const panel = tab.dataset.drawer === 'toolbox' ? toolboxPanel : inspectorPanel;
-      tab.classList.toggle('active', panel.classList.contains('open'));
-    });
-  }
+  const narrowQuery = window.matchMedia('(max-width: 900px)');
   function setPanelVisible(panel, button, visible) {
+    if (narrowQuery.matches) {
+      toolboxPanel.classList.toggle('open', visible);
+      inspectorPanel.classList.toggle('open', visible);
+      $('btn-toolbox').classList.toggle('active', visible);
+      return;
+    }
     panel.classList.toggle('open', visible);
     button.classList.toggle('active', visible);
     if (visible) {
@@ -1077,15 +1078,7 @@
       otherPanel.classList.remove('open');
       otherButton.classList.remove('active');
     }
-    syncDrawerTabs();
   }
-  document.querySelectorAll('.drawer-tab').forEach((tab) => {
-    tab.addEventListener('click', () => {
-      const showToolbox = tab.dataset.drawer === 'toolbox';
-      setPanelVisible(toolboxPanel, $('btn-toolbox'), showToolbox);
-      setPanelVisible(inspectorPanel, $('btn-inspector'), !showToolbox);
-    });
-  });
   $('btn-toolbox').addEventListener('click', () => setPanelVisible(toolboxPanel, $('btn-toolbox'), !toolboxPanel.classList.contains('open')));
   $('btn-inspector').addEventListener('click', () => setPanelVisible(inspectorPanel, $('btn-inspector'), !inspectorPanel.classList.contains('open')));
 
