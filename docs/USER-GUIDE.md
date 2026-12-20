@@ -106,7 +106,9 @@ reopen it.
   - **XAML**: read-only XAML for the current state.
 
 If the tool window is narrow, the **Toolbox** button in the toolbar opens one
-side drawer that shows the **Toolbox** and the **Inspector** together. Click the
+side drawer. The drawer has these tabs, in order: **Toolbox**, **UI**,
+**Outline**, **Properties**, **Events**, and **XAML**. The **UI** tab shows a
+scaled preview of the page as it will look on the screen. Click the **Toolbox**
 button again to close the drawer.
 
 ## Place controls on the screen
