@@ -65,6 +65,8 @@ the tool window opens at startup.
 ### Visual Studio 2026
 
 Open a `.xaml` page, then use **Tools > MAUI Designer > Open MAUI Designer**.
+The designer opens as a new docked tab in the editor area, beside the XAML
+file. Close the tab and use the menu command again to reopen it.
 
 ## Designer layout
 
@@ -216,6 +218,11 @@ Use the toolbar buttons or the shortcuts. The root page cannot be deleted.
 
 Click **Preview** in the bar at the top of the XAML editor. You can also use
 **Tools > Open MAUI Designer** or the editor right-click menu.
+
+### The Visual Studio designer tab is closed
+
+Use **Tools > MAUI Designer > Open MAUI Designer** again. The designer opens
+in a docked tab beside the XAML editor.
 
 ### The designer does not open in Rider
 

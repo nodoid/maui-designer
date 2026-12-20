@@ -146,6 +146,16 @@ When the user drops a toolbox item on the canvas, the UI finds the nearest
 multi-child container (skipping single-child containers that already have a
 child) and sends the drop point to `/api/insert` as `x` and `y`.
 
+## Visual Studio extension notes
+
+- `MauiDesignerPackage` uses
+  `[ProvideToolWindow(typeof(MauiDesignerToolWindow), Style = VsDockStyle.Tabbed, Window = "DocumentWell")]`
+  so the designer opens as a docked tab in the editor area.
+- `MauiDesignerControl` hosts WebView2. It reuses one
+  `CoreWebView2Environment` when the window unloads and loads again, so a
+  closed and reopened tab starts the designer again. `Unloaded` disposes the
+  surface process; the next open starts a new one.
+
 ## Rider plugin notes
 
 - `MauiDesignerToolWindowFactory` creates the tool window and opens the active

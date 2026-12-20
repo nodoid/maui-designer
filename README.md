@@ -66,6 +66,7 @@ See [installers/README.md](installers/README.md) for details.
 1. Open a .NET MAUI project and a `.xaml` page.
 2. In Rider, click **Preview** in the bar at the top of the XAML editor, or use **Tools > Open MAUI Designer** (also in the editor right-click menu). If the designer tool window is closed, click **Preview** to reopen it.
    In Visual Studio 2026, use **Tools > MAUI Designer > Open MAUI Designer**.
+   It opens as a docked tab beside the XAML editor.
 3. The designer tool window opens with the page loaded. Use **Open current
    XAML** in the tool window toolbar to reload the active XAML file.
 4. Drag controls from the toolbox to the place you want on the screen. Drag a
@@ -94,8 +95,8 @@ The project has three parts:
   - `MauiDesigner.Rider`: Java plugin with a JCEF tool window. It starts the
     surface process and shows it in Rider.
   - `MauiDesigner.Vsix`: Visual Studio 2026 extension (`.NET Framework 4.7.2`)
-    with a WPF tool window and WebView2. It starts the surface process and
-    shows it in Visual Studio.
+    with a WPF tool window docked as a document tab and WebView2. It starts
+    the surface process and shows it in Visual Studio.
 
 The surface process listens on `127.0.0.1` on a free port. The host passes the
 XAML file path with `--file`.

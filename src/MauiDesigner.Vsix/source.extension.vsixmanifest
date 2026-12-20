@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
+  <Metadata>
+    <Identity Id="PaulFJohnson.MauiDesigner.7d6e5f4a-3b2c-4d1e-9f8a-7b6c5d4e3f2a" Version="1.0.3" Language="en-US" Publisher="Paul F. Johnson" />
+    <DisplayName>MAUI Designer</DisplayName>
+    <Description xml:space="preserve">A visual designer for .NET MAUI XAML pages in Visual Studio 2026, based on the WinUI designer architecture. Shows a live layout, a MAUI-only toolbox, a property grid, an outline and the XAML source. Requires the .NET 11 runtime.</Description>
+    <MoreInfo>https://github.com/nodoid/maui-designer</MoreInfo>
+    <License>LICENSE.txt</License>
+    <Tags>MAUI, XAML, Designer, .NET MAUI</Tags>
+  </Metadata>
+  <Installation>
+    <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[18.0,19.0)">
+      <ProductArchitecture>amd64</ProductArchitecture>
+    </InstallationTarget>
+    <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[18.0,19.0)">
+      <ProductArchitecture>arm64</ProductArchitecture>
+    </InstallationTarget>
+  </Installation>
+  <Dependencies>
+    <Dependency Id="Microsoft.Framework.NDP" DisplayName="Microsoft .NET Framework" Version="[4.7.2,)" d:Source="Manual" />
+  </Dependencies>
+  <Prerequisites>
+    <Prerequisite Id="Microsoft.VisualStudio.Component.CoreEditor" Version="[18.0,)" DisplayName="Visual Studio core editor" />
+  </Prerequisites>
+  <Assets>
+    <Asset Type="Microsoft.VisualStudio.VsPackage" d:Source="Project" d:ProjectName="MauiDesigner.Vsix" Path="|MauiDesigner.Vsix;PkgdefProjectOutputGroup|" />
+  </Assets>
+</PackageManifest>
