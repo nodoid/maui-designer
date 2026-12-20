@@ -62,16 +62,19 @@ public class DesignSurfaceTests
         DesignSurface surface = new(document);
 
         Assert.False(surface.MoveSelected(10, 10));
+        Assert.False(surface.PlaceSelected(10, 10));
 
         document.Select(null);
         Assert.False(surface.MoveSelected(10, 10));
+        Assert.False(surface.PlaceSelected(10, 10));
 
         document.Select(document.Document.Root);
         Assert.False(surface.MoveSelected(10, 10));
+        Assert.False(surface.PlaceSelected(10, 10));
     }
 
     [Fact]
-    public void MoveSelected_UpdatesMarginWithoutSnapping()
+    public void MoveSelected_UpdatesTranslationWithoutSnapping()
     {
         DesignerDocument document = CreateDocument();
         DesignSurface surface = new(document);
@@ -80,13 +83,30 @@ public class DesignSurfaceTests
 
         Assert.True(surface.MoveSelected(10, 20, 0));
 
-        Assert.Equal("10,20,0,0", label.GetAttribute("Margin"));
+        Assert.Equal("10", label.GetAttribute("TranslationX"));
+        Assert.Equal("20", label.GetAttribute("TranslationY"));
         LayoutResult layout = surface.Layout();
-        Assert.Equal(new DesignRect(30, 40, 340, 25), layout.GetBounds(label));
+        Assert.Equal(new DesignRect(30, 40, 350, 25), layout.GetBounds(label));
 
-        label.SetAttribute("Margin", "5,5,10,10");
         Assert.True(surface.MoveSelected(10, 10, 0));
-        Assert.Equal("15,15,10,10", label.GetAttribute("Margin"));
+        Assert.Equal("20", label.GetAttribute("TranslationX"));
+        Assert.Equal("30", label.GetAttribute("TranslationY"));
+    }
+
+    [Fact]
+    public void PlaceSelected_CentersElementAtPoint()
+    {
+        DesignerDocument document = CreateDocument();
+        DesignSurface surface = new(document);
+        XamlElement label = document.Document.FindByName("TitleLabel")!;
+        document.Select(label);
+
+        Assert.True(surface.PlaceSelected(200, 300));
+
+        Assert.Equal("5", label.GetAttribute("TranslationX"));
+        Assert.Equal("267.5", label.GetAttribute("TranslationY"));
+        LayoutResult layout = surface.Layout();
+        Assert.Equal(new DesignRect(25, 287.5, 350, 25), layout.GetBounds(label));
     }
 
     [Fact]
@@ -105,10 +125,12 @@ public class DesignSurfaceTests
         document.Select(a);
 
         Assert.True(surface.MoveSelected(100, 100, 4));
-        Assert.Equal("100,100,0,0", a.GetAttribute("Margin"));
+        Assert.Equal("100", a.GetAttribute("TranslationX"));
+        Assert.Equal("100", a.GetAttribute("TranslationY"));
 
         Assert.True(surface.MoveSelected(10, 10, 0));
-        Assert.Equal("110,110,0,0", a.GetAttribute("Margin"));
+        Assert.Equal("110", a.GetAttribute("TranslationX"));
+        Assert.Equal("110", a.GetAttribute("TranslationY"));
     }
 
     [Fact]
@@ -128,7 +150,8 @@ public class DesignSurfaceTests
 
         Assert.True(surface.MoveSelected(196, 6, 4));
 
-        Assert.Equal("200,10,0,0", a.GetAttribute("Margin"));
+        Assert.Equal("200", a.GetAttribute("TranslationX"));
+        Assert.Equal("10", a.GetAttribute("TranslationY"));
         LayoutResult layout = surface.Layout();
         Assert.Equal(200, layout.GetBounds(a).X);
         Assert.Equal(10, layout.GetBounds(a).Y);
@@ -206,6 +229,25 @@ public class DesignSurfaceTests
         Assert.Equal("1", label.GetAttribute("HeightRequest"));
 
         Assert.False(surface.ResizeSelected(1, 1));
+    }
+
+    [Fact]
+    public void ResizeSelected_MovesElementWhenFrameChanges()
+    {
+        DesignerDocument document = CreateDocument();
+        DesignSurface surface = new(document);
+        XamlElement label = document.Document.FindByName("TitleLabel")!;
+        document.Select(label);
+
+        Assert.True(surface.ResizeSelected(120.4, 40.6, -20, -10));
+        Assert.Equal("120", label.GetAttribute("WidthRequest"));
+        Assert.Equal("41", label.GetAttribute("HeightRequest"));
+        Assert.Equal("-20", label.GetAttribute("TranslationX"));
+        Assert.Equal("-10", label.GetAttribute("TranslationY"));
+
+        Assert.True(surface.ResizeSelected(120, 41, 5, 5));
+        Assert.Equal("-15", label.GetAttribute("TranslationX"));
+        Assert.Equal("-5", label.GetAttribute("TranslationY"));
     }
 
     [Fact]

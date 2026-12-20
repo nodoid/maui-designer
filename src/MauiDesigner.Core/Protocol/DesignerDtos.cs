@@ -2,7 +2,7 @@ namespace MauiDesigner.Core.Protocol;
 
 public sealed record OpenDocumentRequest(string Path);
 
-public sealed record InsertElementRequest(string ParentId, string TypeName, int? Index = null);
+public sealed record InsertElementRequest(string ParentId, string TypeName, int? Index = null, double? X = null, double? Y = null);
 
 public sealed record RemoveElementRequest(string ElementId);
 
@@ -12,7 +12,7 @@ public sealed record SetPropertyRequest(string ElementId, string Name, string? V
 
 public sealed record SelectElementRequest(string? ElementId);
 
-public sealed record ResizeElementRequest(string ElementId, double Width, double Height);
+public sealed record ResizeElementRequest(string ElementId, double Width, double Height, double? Dx = null, double? Dy = null);
 
 public sealed record MoveElementByRequest(string ElementId, double Dx, double Dy);
 

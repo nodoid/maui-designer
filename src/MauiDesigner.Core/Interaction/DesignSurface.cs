@@ -59,14 +59,31 @@ public sealed class DesignSurface
                 string.Create(CultureInfo.InvariantCulture, $"{x:0.##},{y:0.##},{width},{height}"));
         }
 
-        Thickness margin = Thickness.Parse(element.GetAttribute("Margin"));
-        double left = margin.Left + snappedDx;
-        double top = margin.Top + snappedDy;
-        string value = string.Create(CultureInfo.InvariantCulture, $"{left:0.##},{top:0.##},{margin.Right:0.##},{margin.Bottom:0.##}");
-        return _document.SetProperty(element, "Margin", value);
+        double translationX = (element.GetDouble("TranslationX") ?? 0) + snappedDx;
+        double translationY = (element.GetDouble("TranslationY") ?? 0) + snappedDy;
+        return _document.SetProperties(element, new Dictionary<string, string?>
+        {
+            ["TranslationX"] = translationX.ToString("0.##", CultureInfo.InvariantCulture),
+            ["TranslationY"] = translationY.ToString("0.##", CultureInfo.InvariantCulture),
+        });
     }
 
-    public bool ResizeSelected(double width, double height)
+    public bool PlaceSelected(double centerX, double centerY)
+    {
+        XamlElement? element = _document.Selected;
+        if (element is null || ReferenceEquals(element, _document.Document.Root) || element.Parent is null)
+        {
+            return false;
+        }
+
+        LayoutResult layout = Layout();
+        DesignRect bounds = layout.GetBounds(element);
+        double left = centerX - bounds.Width / 2;
+        double top = centerY - bounds.Height / 2;
+        return MoveSelected(left - bounds.X, top - bounds.Y, 0);
+    }
+
+    public bool ResizeSelected(double width, double height, double dx = 0, double dy = 0)
     {
         XamlElement? element = _document.Selected;
         if (element is null || ReferenceEquals(element, _document.Document.Root))
@@ -76,11 +93,13 @@ public sealed class DesignSurface
 
         double safeWidth = Math.Max(1, Math.Round(width));
         double safeHeight = Math.Max(1, Math.Round(height));
-        return _document.SetProperties(element, new Dictionary<string, string?>
+        bool resized = _document.SetProperties(element, new Dictionary<string, string?>
         {
             ["WidthRequest"] = safeWidth.ToString("0.##", CultureInfo.InvariantCulture),
             ["HeightRequest"] = safeHeight.ToString("0.##", CultureInfo.InvariantCulture),
         });
+        bool moved = (dx != 0 || dy != 0) && MoveSelected(dx, dy, 0);
+        return resized || moved;
     }
 
     public IReadOnlyList<SnapLine> GetSnapLines()

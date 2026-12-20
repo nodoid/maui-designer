@@ -67,6 +67,13 @@ public sealed class LayoutEngine
             rect = new DesignRect(x, y, width, height);
         }
 
+        double translationX = element.GetDouble("TranslationX") ?? 0;
+        double translationY = element.GetDouble("TranslationY") ?? 0;
+        if (translationX != 0 || translationY != 0)
+        {
+            rect = new DesignRect(rect.X + translationX, rect.Y + translationY, rect.Width, rect.Height);
+        }
+
         bounds[element] = rect;
         ArrangeChildren(element, rect, bounds);
     }

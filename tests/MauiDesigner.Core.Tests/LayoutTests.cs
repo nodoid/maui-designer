@@ -733,6 +733,27 @@ public class LayoutEngineTests
     }
 
     [Fact]
+    public void Layout_AppliesTranslationOffsetsToBoundsAndChildren()
+    {
+        XamlDocument document = LayoutPage.Parse("""
+            <VerticalStackLayout>
+                <Border TranslationX="15" TranslationY="25" Padding="5">
+                    <Label Text="Moved" />
+                </Border>
+                <Label Text="Still" />
+            </VerticalStackLayout>
+            """);
+
+        LayoutResult result = _engine.Layout(document, 300, 400);
+
+        XamlElement stack = document.Root.Children[0];
+        XamlElement border = stack.Children[0];
+        Assert.Equal(new DesignRect(15, 25, 300, 35), result.GetBounds(border));
+        Assert.Equal(new DesignRect(20, 30, 290, 25), result.GetBounds(border.Children[0]));
+        Assert.Equal(new DesignRect(0, 35, 300, 25), result.GetBounds(stack.Children[1]));
+    }
+
+    [Fact]
     public void Layout_RealPage_HitTestFindsControls()
     {
         XamlDocument document = XamlDocument.Parse(TestFiles.SimplePage);

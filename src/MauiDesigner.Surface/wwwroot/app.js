@@ -126,10 +126,38 @@
     saveState.className = 'save-state' + (state && state.isDirty ? ' dirty' : '');
   }
 
+  const SINGLE_CHILD_TYPES = new Set([
+    'ContentPage', 'TabbedPage', 'FlyoutPage', 'NavigationPage', 'Shell',
+    'ScrollView', 'Border', 'ContentView', 'Frame', 'RefreshView', 'SwipeView',
+  ]);
+
   function isContainer(node) {
     if (!node) return false;
     const item = toolboxByType.get(node.typeName);
     return (item && item.acceptsChildren) || CONTAINER_TYPES.has(node.typeName);
+  }
+
+  function placementTarget(node) {
+    let current = node;
+    while (current) {
+      if (!isContainer(current)) return null;
+      if (!SINGLE_CHILD_TYPES.has(current.typeName)) return current;
+      const child = current.children[0];
+      if (!child) return current;
+      current = child;
+    }
+    return null;
+  }
+
+  function findDropTarget(node) {
+    let current = node;
+    while (current) {
+      const target = placementTarget(current);
+      if (target) return target;
+      const parentId = parents.get(current.id);
+      current = parentId ? nodes.get(parentId) : null;
+    }
+    return state.root;
   }
 
   function nodeArea(node) {
@@ -406,6 +434,8 @@
     const startHeight = node.bounds.height;
     let lastWidth = startWidth;
     let lastHeight = startHeight;
+    let lastDx = 0;
+    let lastDy = 0;
 
     const onMove = (moveEvent) => {
       const dx = moveEvent.clientX - startX;
@@ -418,16 +448,63 @@
       if (handle.includes('n')) height = Math.max(8, startHeight - dy);
       lastWidth = width;
       lastHeight = height;
+      lastDx = handle.includes('w') ? startWidth - width : 0;
+      lastDy = handle.includes('n') ? startHeight - height : 0;
       el.style.width = width + 'px';
       el.style.height = height + 'px';
-      if (handle.includes('w')) el.style.left = (node.bounds.x + (startWidth - width)) + 'px';
-      if (handle.includes('n')) el.style.top = (node.bounds.y + (startHeight - height)) + 'px';
+      if (handle.includes('w')) el.style.left = (node.bounds.x + lastDx) + 'px';
+      if (handle.includes('n')) el.style.top = (node.bounds.y + lastDy) + 'px';
     };
 
     const onUp = async () => {
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
-      await sendControl('/api/resize', { elementId: id, width: lastWidth, height: lastHeight });
+      await sendControl('/api/resize', { elementId: id, width: lastWidth, height: lastHeight, dx: lastDx, dy: lastDy });
+    };
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  }
+
+  let suppressToolboxClick = false;
+
+  function beginToolboxDrag(event, item) {
+    if (event.button !== 0 || !state) return;
+    event.preventDefault();
+    const startX = event.clientX;
+    const startY = event.clientY;
+    let ghost = null;
+    let dragging = false;
+
+    const onMove = (moveEvent) => {
+      const dx = moveEvent.clientX - startX;
+      const dy = moveEvent.clientY - startY;
+      if (!dragging && Math.hypot(dx, dy) < 4) return;
+      if (!dragging) {
+        dragging = true;
+        suppressToolboxClick = true;
+        ghost = document.createElement('div');
+        ghost.className = 'toolbox-ghost';
+        ghost.textContent = item.displayName;
+        document.body.appendChild(ghost);
+      }
+      ghost.style.left = moveEvent.clientX + 'px';
+      ghost.style.top = moveEvent.clientY + 'px';
+    };
+
+    const onUp = async (upEvent) => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      if (ghost) ghost.remove();
+      if (!dragging) return;
+      const rect = surface.getBoundingClientRect();
+      const x = upEvent.clientX - rect.left;
+      const y = upEvent.clientY - rect.top;
+      if (x >= 0 && y >= 0 && x <= rect.width && y <= rect.height) {
+        const target = findDropTarget(hitNodeAt(x, y, true) || state.root);
+        await insertFromToolbox(item, target.id, x, y);
+      }
+      setTimeout(() => { suppressToolboxClick = false; }, 0);
     };
 
     window.addEventListener('mousemove', onMove);
@@ -452,14 +529,13 @@
       for (const item of items) {
         const div = document.createElement('div');
         div.className = 'toolbox-item';
-        div.draggable = true;
+        div.draggable = false;
         div.title = item.typeName;
         div.innerHTML = `<span class="glyph">${escapeHtml(item.glyph)}</span><span class="name">${escapeHtml(item.displayName)}</span>`;
-        div.addEventListener('dragstart', (event) => {
-          event.dataTransfer.setData('text/plain', item.typeName);
-          event.dataTransfer.effectAllowed = 'copy';
+        div.addEventListener('mousedown', (event) => beginToolboxDrag(event, item));
+        div.addEventListener('click', () => {
+          if (!suppressToolboxClick) insertFromToolbox(item);
         });
-        div.addEventListener('click', () => insertFromToolbox(item));
         container.appendChild(div);
       }
     }
@@ -476,7 +552,7 @@
     return best;
   }
 
-  async function insertFromToolbox(item, explicitParentId) {
+  async function insertFromToolbox(item, explicitParentId, x, y) {
     if (!state) return;
     const selected = nodes.get(state.selectedId);
     let parentId = explicitParentId;
@@ -485,27 +561,13 @@
       else if (selected && parents.get(selected.id)) parentId = parents.get(selected.id);
       else parentId = state.root.id;
     }
-    await sendControl('/api/insert', { parentId, typeName: item.typeName });
+    const body = { parentId, typeName: item.typeName };
+    if (typeof x === 'number' && typeof y === 'number') {
+      body.x = x;
+      body.y = y;
+    }
+    await sendControl('/api/insert', body);
   }
-
-  surface.addEventListener('dragover', (event) => {
-    event.preventDefault();
-    event.dataTransfer.dropEffect = 'copy';
-  });
-
-  surface.addEventListener('drop', async (event) => {
-    event.preventDefault();
-    if (!state) return;
-    const typeName = event.dataTransfer.getData('text/plain');
-    if (!typeName) return;
-    const rect = surface.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-    const target = hitNodeAt(x, y, true) || state.root;
-    const item = toolboxByType.get(typeName);
-    if (!item) return;
-    await insertFromToolbox(item, target.id);
-  });
 
   function renderProperties() {
     const box = $('properties');

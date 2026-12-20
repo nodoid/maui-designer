@@ -183,6 +183,15 @@ public sealed class DesignerSession
         XamlElement parent = RequireElement(request.ParentId);
         XamlElement element = Document.InsertElement(parent, request.TypeName, request.Index);
         GetId(element);
+        if (request.X.HasValue || request.Y.HasValue)
+        {
+            LayoutResult layout = _surface.Layout();
+            DesignRect bounds = layout.GetBounds(element);
+            double centerX = request.X ?? bounds.X + bounds.Width / 2;
+            double centerY = request.Y ?? bounds.Y + bounds.Height / 2;
+            _surface.PlaceSelected(centerX, centerY);
+        }
+
         SaveAfterChange();
         return DesignerResponse.Ok(Serialize(GetState()));
     }
@@ -260,7 +269,7 @@ public sealed class DesignerSession
         ResizeElementRequest request = Deserialize<ResizeElementRequest>(payload);
         XamlElement element = RequireElement(request.ElementId);
         Document.Select(element);
-        _surface.ResizeSelected(request.Width, request.Height);
+        _surface.ResizeSelected(request.Width, request.Height, request.Dx ?? 0, request.Dy ?? 0);
         SaveAfterChange();
         return DesignerResponse.Ok(Serialize(GetState()));
     }

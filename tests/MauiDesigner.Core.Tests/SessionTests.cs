@@ -107,6 +107,43 @@ public class DesignerSessionTests
         Assert.False(inserted.IsDirty);
         Assert.Contains("Entry", File.ReadAllText(path));
 
+        DesignerState placed = State(session.Handle(new DesignerMessage(
+            DesignerMessageId.InsertElement,
+            Payload: Payload(new InsertElementRequest(stackId, "Button", X: 120, Y: 240)))));
+        ElementNode button = placed.Root.Children[0].Children[^1];
+        Assert.Equal("Button", button.TypeName);
+        Assert.Equal(120, button.Bounds.X + button.Bounds.Width / 2, 3);
+        Assert.Equal(240, button.Bounds.Y + button.Bounds.Height / 2, 3);
+        Assert.Contains("TranslationX=\"-75\"", File.ReadAllText(path));
+        Assert.Equal("65", button.Properties["TranslationY"]);
+        Assert.Contains("TranslationY=\"65\"", File.ReadAllText(path));
+
+        DesignerState placedX = State(session.Handle(new DesignerMessage(
+            DesignerMessageId.InsertElement,
+            Payload: Payload(new InsertElementRequest(stackId, "Label", X: 50)))));
+        ElementNode placedXLabel = placedX.Root.Children[0].Children[^1];
+        Assert.Equal(50, placedXLabel.Bounds.X + placedXLabel.Bounds.Width / 2, 3);
+        Assert.True(placedXLabel.Properties.ContainsKey("TranslationX"));
+        Assert.True(placedXLabel.Properties.ContainsKey("TranslationY"));
+
+        DesignerState placedY = State(session.Handle(new DesignerMessage(
+            DesignerMessageId.InsertElement,
+            Payload: Payload(new InsertElementRequest(stackId, "Label", Y: 60)))));
+        ElementNode placedYLabel = placedY.Root.Children[0].Children[^1];
+        Assert.Equal(60, placedYLabel.Bounds.Y + placedYLabel.Bounds.Height / 2, 3);
+        Assert.True(placedYLabel.Properties.ContainsKey("TranslationX"));
+        Assert.True(placedYLabel.Properties.ContainsKey("TranslationY"));
+
+        State(session.Handle(new DesignerMessage(
+            DesignerMessageId.RemoveElement,
+            Payload: Payload(new RemoveElementRequest(placedY.Root.Children[0].Children[^1].Id)))));
+        State(session.Handle(new DesignerMessage(
+            DesignerMessageId.RemoveElement,
+            Payload: Payload(new RemoveElementRequest(placedX.Root.Children[0].Children[^1].Id)))));
+        State(session.Handle(new DesignerMessage(
+            DesignerMessageId.RemoveElement,
+            Payload: Payload(new RemoveElementRequest(button.Id)))));
+
         DesignerState moved = State(session.Handle(new DesignerMessage(
             DesignerMessageId.MoveElement,
             Payload: Payload(new MoveElementRequest(entry.Id, inserted.Root.Id, 0)))));
@@ -134,6 +171,32 @@ public class DesignerSessionTests
             Payload: Payload(new InsertElementRequest("nope", "Label"))));
         Assert.False(unknownParent.Success);
         Assert.Contains("Unknown element id", unknownParent.Error);
+    }
+
+    [Fact]
+    public void Handle_InsertIntoAbsoluteLayoutWithPositionSetsLayoutBounds()
+    {
+        string xaml = """
+            <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+                <AbsoluteLayout>
+                    <Label Text="Start" />
+                </AbsoluteLayout>
+            </ContentPage>
+            """;
+        string path = TestFiles.WriteXaml(xaml);
+        DesignerSession session = DesignerSession.Open(path);
+        DesignerState initial = session.GetState();
+        string layoutId = initial.Root.Children[0].Id;
+
+        DesignerState placed = State(session.Handle(new DesignerMessage(
+            DesignerMessageId.InsertElement,
+            Payload: Payload(new InsertElementRequest(layoutId, "Button", X: 100, Y: 150)))));
+        ElementNode button = placed.Root.Children[0].Children[^1];
+
+        Assert.Equal("56,130,Auto,Auto", button.Properties["AbsoluteLayout.LayoutBounds"]);
+        Assert.Equal(100, button.Bounds.X + button.Bounds.Width / 2, 3);
+        Assert.Equal(150, button.Bounds.Y + button.Bounds.Height / 2, 3);
+        Assert.Contains("AbsoluteLayout.LayoutBounds=\"56,130,Auto,Auto\"", File.ReadAllText(path));
     }
 
     [Fact]
@@ -192,7 +255,8 @@ public class DesignerSessionTests
         DesignerState moved = State(session.Handle(new DesignerMessage(
             DesignerMessageId.MoveElementBy,
             Payload: Payload(new MoveElementByRequest(labelId, 10, 15)))));
-        Assert.Equal("10,15,0,0", moved.Root.Children[0].Children[0].Properties["Margin"]);
+        Assert.Equal("10", moved.Root.Children[0].Children[0].Properties["TranslationX"]);
+        Assert.Equal("15", moved.Root.Children[0].Children[0].Properties["TranslationY"]);
 
         DesignerState resized = State(session.Handle(new DesignerMessage(
             DesignerMessageId.ResizeElement,

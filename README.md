@@ -14,6 +14,7 @@ Licence: **DILLIGAF** (see [LICENSE](LICENSE))
 
 - Live layout canvas for MAUI `ContentPage` XAML. It shows project images from `Resources/Images`.
 - MAUI-only toolbox with 48 controls and layouts.
+- Free placement on the canvas. Drag a control from the toolbox to a point on the screen, or drag a selected control to move it. The position writes to the `.xaml` file as `TranslationX` and `TranslationY`, or as `AbsoluteLayout.LayoutBounds` inside an `AbsoluteLayout`.
 - Property grid with validation for the selected control.
 - `Command` and `CommandParameter` boxes for controls that use them (`Button`, `ImageButton`, `SearchBar`, and `RefreshView`).
 - Events and commands tab for the selected control. It shows `Clicked`, `Command`, `CommandParameter`, and other event rows. A removed event or command row stays visible and empty.
@@ -67,8 +68,10 @@ See [installers/README.md](installers/README.md) for details.
    In Visual Studio 2026, use **Tools > MAUI Designer > Open MAUI Designer**.
 3. The designer tool window opens with the page loaded. Use **Open current
    XAML** in the tool window toolbar to reload the active XAML file.
-4. Drag controls from the toolbox and edit properties, events, and commands.
-   Changes write to the XAML file automatically.
+4. Drag controls from the toolbox to the place you want on the screen. Drag a
+   selected control to move it. The position writes to the `.xaml` file.
+   Edit properties, events, and commands. Changes write to the XAML file
+   automatically.
 
 ## Documentation
 
@@ -116,7 +119,7 @@ The Rider build needs Rider at `/Applications/Rider.app` (macOS) or set
 
 ## Tests and coverage
 
-The xunit test project is `tests/MauiDesigner.Core.Tests`. It has 245 tests and
+The xunit test project is `tests/MauiDesigner.Core.Tests`. It has 249 tests and
 enforces 100% line coverage for `MauiDesigner.Core` with coverlet.
 
 ```bash

@@ -75,7 +75,7 @@ Open a `.xaml` page, then use **Tools > MAUI Designer > Open MAUI Designer**.
 - **Toolbox** (left): MAUI controls and layouts. Drag a control onto the
   canvas, or click a control to add it under the selected container.
 - **Canvas** (middle): live layout preview. Click a control to select it.
-  Drag it to move it. Use the corner handles to resize it.
+  Drag it to move it on the screen. Use the corner handles to resize it.
 - **Inspector** (right): four tabs.
   - **Properties**: property boxes for the selected control, with validation.
   - **Outline**: page tree. Click a row to select that control.
@@ -86,6 +86,32 @@ Open a `.xaml` page, then use **Tools > MAUI Designer > Open MAUI Designer**.
 If the tool window is narrow, the **Toolbox** and **Inspector** buttons in the
 toolbar open and close the side panels.
 
+## Place controls on the screen
+
+Drag a control from the **Toolbox** and drop it on the canvas. The control
+lands at the drop point. You can drop it on empty canvas space or on another
+layout.
+
+Drag a selected control on the canvas to move it. The canvas snaps it to
+layout edges and other controls when it is close.
+
+The position writes to the `.xaml` file:
+
+- In most layouts, the designer adds or changes `TranslationX` and
+  `TranslationY` on the control.
+- Inside an `AbsoluteLayout`, the designer changes
+  `AbsoluteLayout.LayoutBounds="x,y,width,height"` instead.
+
+The `.xaml.cs` file does not contain position code. The position is in the
+`.xaml` file.
+
+Resize a control with the corner handles. The designer writes `WidthRequest`
+and `HeightRequest` to the `.xaml` file. If you resize from the top or left
+handle, the designer also changes the position so the opposite corner stays
+in place.
+
+You can also type `TranslationX` and `TranslationY` in the **Properties** tab.
+
 ## Edit properties
 
 1. Select a control on the canvas or in the outline.
@@ -94,8 +120,8 @@ toolbar open and close the side panels.
 
 The designer validates values. For example, a number box rejects text.
 
-The XAML file on disk is saved automatically after each change. Undo and redo
-also write the file.
+The XAML file on disk is saved automatically after each change, including
+placement, moves, and resizes. Undo and redo also write the file.
 
 ## Events and commands
 

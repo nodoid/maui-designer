@@ -35,8 +35,8 @@ dist/                           Built plugin packages
 - `Xaml/XamlParser.cs`, `XamlWriter.cs`: read and write XAML, including
   implicit MAUI namespaces.
 - `Document/DesignerDocument.cs`: document model and undo/redo commands.
-- `Layout/LayoutEngine.cs`: computes bounds for the canvas.
-- `Interaction/DesignSurface.cs`: move, resize, hit test, and snap lines.
+- `Layout/LayoutEngine.cs`: computes bounds for the canvas and applies `TranslationX` and `TranslationY`.
+- `Interaction/DesignSurface.cs`: move, resize, placement, hit test, and snap lines. Moves write `TranslationX`/`TranslationY`, or `AbsoluteLayout.LayoutBounds` for children of an `AbsoluteLayout`.
 - `Properties/PropertyCatalog.cs`: property metadata and validation.
 - `Toolbox/ToolboxCatalog.cs`: MAUI controls and default properties.
 - `CodeGen/CodeBehindGenerator.cs`: generates and removes event handlers and
@@ -123,6 +123,12 @@ document:
 remove, undo, and redo. All document changes call `SaveAfterChange`, which
 writes the `.xaml` file when the document has a file path.
 
+Placement works through `InsertElementRequest.X` and `Y`. They are the center
+point of the new control on the canvas. `DesignSurface.PlaceSelected` turns
+the point into `TranslationX`/`TranslationY` (or `AbsoluteLayout.LayoutBounds`
+in an `AbsoluteLayout`). `ResizeElementRequest.Dx` and `Dy` keep the opposite
+corner in place when the user resizes from the top or left handle.
+
 ## Web UI
 
 The UI is plain HTML, CSS, and JavaScript in
@@ -135,6 +141,10 @@ The UI is plain HTML, CSS, and JavaScript in
 The Events tab builds rows from current event attributes, remembered event
 names, control event lists (`CONTROL_EVENTS`), and command descriptors. Empty
 rows stay visible so the user can clear or change a value.
+
+When the user drops a toolbox item on the canvas, the UI finds the nearest
+multi-child container (skipping single-child containers that already have a
+child) and sends the drop point to `/api/insert` as `x` and `y`.
 
 ## Rider plugin notes
 

@@ -21,6 +21,8 @@ public static class PropertyCatalog
         P("BackgroundColor", PropertyKind.Color, "Transparent", "Appearance"),
         P("IsEnabled", PropertyKind.Bool, "True", "Behavior"),
         P("InputTransparent", PropertyKind.Bool, "False", "Behavior"),
+        P("TranslationX", PropertyKind.Number, "0", "Transform"),
+        P("TranslationY", PropertyKind.Number, "0", "Transform"),
         P("Rotation", PropertyKind.Number, "0", "Transform"),
         P("Scale", PropertyKind.Number, "1", "Transform"),
         P("ZIndex", PropertyKind.Number, "0", "Layout"),

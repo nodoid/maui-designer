@@ -130,7 +130,8 @@ public class ServerTests : IClassFixture<WebApplicationFactory<Program>>
         Assert.Equal("Entry", moved.Root.Children[0].TypeName);
 
         DesignerState movedBy = State(await PostAsync(client, "/api/moveBy", new MoveElementByRequest(labelId, 10, 5)));
-        Assert.Equal("10,5,0,0", movedBy.Root.Children[1].Children[0].Properties["Margin"]);
+        Assert.Equal("10", movedBy.Root.Children[1].Children[0].Properties["TranslationX"]);
+        Assert.Equal("5", movedBy.Root.Children[1].Children[0].Properties["TranslationY"]);
 
         DesignerState resized = State(await PostAsync(client, "/api/resize", new ResizeElementRequest(labelId, 99, 33)));
         Assert.Equal("99", resized.Root.Children[1].Children[0].Properties["WidthRequest"]);
