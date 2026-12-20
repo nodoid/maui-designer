@@ -59,14 +59,33 @@ Open a `.xaml` page in a MAUI project.
 If the designer tool window is closed, click **Preview** to open it again.
 The **Preview** button starts a fresh view of the file on disk.
 
+By default, selecting a `.xaml` file opens the designer. To change this, open
+**Settings > Tools > MAUI Designer**. These options are on by default:
+
+- **Show designer when a XAML file is selected**: open the designer when you
+  select a XAML file.
+- **Open plain XAML file**: open the XAML file in the editor first, then open
+  the designer. The order is XAML then designer.
+
 Rider also loads the active XAML file when you select a `.xaml` file and when
 the tool window opens at startup.
 
 ### Visual Studio 2026
 
-Open a `.xaml` page, then use **Tools > MAUI Designer > Open MAUI Designer**.
-The designer opens as a new docked tab in the editor area, beside the XAML
-file. Close the tab and use the menu command again to reopen it.
+Open a `.xaml` page. By default, the designer opens as a new docked tab in
+the editor area, after the XAML file. You can also use **Tools > MAUI
+Designer > Open MAUI Designer**.
+
+To change the automatic open, open **Tools > Options > MAUI Designer >
+General**. These options are on by default:
+
+- **Show designer when a XAML file is selected**: open the designer tab when
+  a XAML file is selected.
+- **Open plain XAML file**: open the XAML document first, then the designer.
+  The order is XAML then designer.
+
+Close the tab and select the XAML file again, or use the menu command, to
+reopen it.
 
 ## Designer layout
 
@@ -79,8 +98,11 @@ file. Close the tab and use the menu command again to reopen it.
 - **Inspector** (right): four tabs in this order:
   - **Outline**: page tree. Click a row to select that control.
   - **Properties**: property boxes for the selected control, with validation.
-  - **Events and Animation**: animation options, then event, command, and
-    command parameter boxes.
+    `BindingContext` and `Resources` are available for all controls, including
+    the base page. `Is*` properties accept `True`, `False`, or a binding such
+    as `{Binding IsBusy}`.
+  - **Events and Animation**: event, command, and command parameter boxes,
+    then animation options.
   - **XAML**: read-only XAML for the current state.
 
 If the tool window is narrow, the **Toolbox** and **Inspector** buttons in the
@@ -120,24 +142,36 @@ You can also type `TranslationX` and `TranslationY` in the **Properties** tab.
 
 The designer validates values. For example, a number box rejects text.
 
+Every bindable property shows two boxes: a value box and a **Binding** box.
+Enter a literal value in the value box, or enter a binding in the Binding box,
+such as `{Binding IsBusy}`. You can type the path alone, such as `IsBusy`,
+and the designer adds `{Binding ...}` for you.
+
+For example, `Progress` shows a number box and a Binding box. Enter a number
+from 0 to 1, or enter a binding such as `{Binding DownloadProgress}`.
+
+The binding value is saved in the XAML file. The designer also adds a property
+for the binding path to the code-behind.
+
 The XAML file on disk is saved automatically after each change, including
 placement, moves, and resizes. Undo and redo also write the file.
 
 ## Events and Animation
 
-The **Events and Animation** tab has an **Animation** section at the top.
+The **Events and Animation** tab shows event and command rows for the
+selected control, then an **Animation** section.
 
+- Event, command, and command parameter boxes show only values from the XAML
+  file. Empty boxes have no placeholder text.
 - The **Animation** list has all MAUI `ViewExtensions` animations: `FadeTo`,
   `TranslateTo`, `RotateTo`, `RotateXTo`, `RotateYTo`, `ScaleTo`, `ScaleXTo`,
   `ScaleYTo`, `RelScaleTo`, `RelRotateTo`, `LayoutTo`, and `CancelAnimations`.
-- Enter the target value, duration in milliseconds, and easing.
+- The Animation boxes start empty. Select an animation, then enter the target
+  value, duration in milliseconds, and easing.
 - Click **Preview** to play the animation on the selected control on the
   canvas. Click **Reset** to remove the preview.
 - The animation preview changes the canvas only. It does not change the XAML
   file.
-
-Below the Animation section are the event and command rows for the selected
-control.
 
 - Each control shows its main event boxes. For example, `Button` shows
   `Clicked`, `Pressed`, and `Released`. A page shows `Appearing`,
@@ -178,6 +212,10 @@ Rules:
 
 - A command value can be a plain name such as `SaveCommand`, or a binding such
   as `{Binding SaveCommand}` or `{Binding Path=SaveCommand}`.
+- A property binding such as `{Binding Progress}` adds a typed property to the
+  code-behind, for example `public double Progress { get; set; }`.
+- When you remove or change a binding, the old bound property is removed from
+  the code-behind.
 - The command name must be a valid C# identifier.
 - An event value must be a valid C# identifier, such as `OnClicked`.
 - If a handler or command already exists outside the marked block, the

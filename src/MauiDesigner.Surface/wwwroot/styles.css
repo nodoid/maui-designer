@@ -201,7 +201,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .tabs { display: flex; border-bottom: 1px solid var(--border); flex: 0 0 auto; }
 .tab {
   flex: 1 1 0; min-width: 0; border: none; border-radius: 0; background: transparent;
-  padding: 7px 3px; color: var(--muted); border-bottom: 2px solid transparent;
+  padding: 7px 2px; color: var(--muted); border-bottom: 2px solid transparent;
   font-size: 12px; line-height: 1.15; white-space: normal; overflow: hidden; text-overflow: ellipsis;
   display: flex; align-items: center; justify-content: center; text-align: center;
 }
@@ -222,8 +222,12 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   margin: 14px 0 6px; font-size: 11px; text-transform: uppercase;
   letter-spacing: 0.6px; color: var(--muted);
 }
-.prop-row { display: grid; grid-template-columns: 118px 1fr; align-items: center; gap: 8px; margin-bottom: 6px; }
-.prop-row label { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prop-row { display: grid; grid-template-columns: 118px 1fr; align-items: start; gap: 8px; margin-bottom: 6px; }
+.prop-row label { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-top: 5px; }
+.prop-fields { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.binding-line { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.binding-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px; flex: 0 0 auto; }
+.binding-line input { flex: 1 1 auto; width: 100%; min-width: 0; font-size: 11px; }
 .prop-row input, .prop-row select { width: 100%; min-width: 0; }
 .prop-row input[type="checkbox"] { width: auto; justify-self: start; }
 .prop-value { display: flex; gap: 4px; align-items: center; }

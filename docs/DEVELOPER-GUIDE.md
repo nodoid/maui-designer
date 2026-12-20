@@ -116,8 +116,10 @@ document:
 - Generated members go in a marked block before the closing brace of the class:
   `// <MAUI Designer generated>` and `// </MAUI Designer generated>`.
 - Existing members outside the marked block are not duplicated.
-- When an event or command is changed or removed, `Sync` removes the old
-  member if no other attribute uses it, then regenerates the block.
+- When an event, command, or binding is changed or removed, `Sync` removes the
+  old member if no other attribute uses it, then regenerates the block.
+- Property bindings use `CodeBehindGenerator.ExtractBindingPath` and add typed
+  properties in the generated block based on the property descriptor.
 
 `DesignerSession` calls `Sync` on `SetProperty`, and calls `Generate` on
 remove, undo, and redo. All document changes call `SaveAfterChange`, which
@@ -140,15 +142,36 @@ The UI is plain HTML, CSS, and JavaScript in
   outline, and XAML.
 
 The inspector tab order is Outline, Properties, Events and Animation, XAML.
-The Events and Animation tab builds an Animation section from the `ANIMATIONS`
-and `EASINGS` lists. Preview uses CSS transitions on the canvas only. Below
-that, event rows come from current event attributes, remembered event names,
-control event lists (`CONTROL_EVENTS`), and command descriptors. Empty rows
-stay visible so the user can clear or change a value.
+The Events and Animation tab builds event rows from current event attributes,
+remembered event names, control event lists (`CONTROL_EVENTS`), and command
+descriptors. Empty rows stay visible so the user can clear or change a value,
+with no placeholder text. Below the event rows, an Animation section comes
+from the `ANIMATIONS` and `EASINGS` lists with empty defaults. Preview uses CSS
+transitions on the canvas only. `BindingContext` and `Resources` are in the
+common property catalog, so every control and the base page show them.
+Every bindable property row shows both a value control and a Binding input.
+Binding expressions are accepted for all property kinds. `Progress` accepts a
+binding or a number from 0 to 1.
 
 When the user drops a toolbox item on the canvas, the UI finds the nearest
 multi-child container (skipping single-child containers that already have a
 child) and sends the drop point to `/api/insert` as `x` and `y`.
+
+## Open on XAML selection
+
+Both hosts have a default-on setting to open the designer when a XAML file is
+selected and a second default-on setting to open the plain XAML file first
+(order is XAML then designer).
+
+- Rider: `MauiDesignerSettings` stores `openDesignerOnXamlSelection` and
+  `openPlainXamlFile` in `mauiDesigner.xml`. `MauiDesignerConfigurable` adds
+  the **Settings > Tools > MAUI Designer** page. `MauiDesignerStartupActivity`
+  listens for XAML editor selection changes, opens the plain XAML file first
+  when enabled, then calls `OpenMauiDesignerAction.openDesigner`.
+- Visual Studio: `MauiDesignerOptions` adds the **Tools > Options > MAUI
+  Designer > General** page. `MauiDesignerPackage` listens to
+  `IVsSelectionEvents`; on a XAML document selection it opens the plain XAML
+  document first when enabled, then calls `ShowDesignerAsync`.
 
 ## Visual Studio extension notes
 

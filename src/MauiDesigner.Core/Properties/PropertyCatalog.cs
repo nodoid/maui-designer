@@ -27,6 +27,8 @@ public static class PropertyCatalog
         P("Scale", PropertyKind.Number, "1", "Transform"),
         P("ZIndex", PropertyKind.Number, "0", "Layout"),
         P("AutomationId", PropertyKind.String, "", "Misc"),
+        P("BindingContext", PropertyKind.String, "", "Binding"),
+        P("Resources", PropertyKind.String, "", "Resources"),
         P("FlowDirection", PropertyKind.Enum, "MatchParent", "Layout", "MatchParent", "LeftToRight", "RightToLeft"),
     ];
 
@@ -360,12 +362,23 @@ public static class PropertyCatalog
             return null;
         }
 
+        if (IsBindingExpression(value))
+        {
+            return null;
+        }
+
         switch (descriptor.Kind)
         {
             case PropertyKind.Number:
-                return double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out _)
-                    ? null
-                    : $"'{value}' is not a number.";
+                if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double number))
+                {
+                    return $"'{value}' is not a number.";
+                }
+                if (string.Equals(descriptor.Name, "Progress", StringComparison.Ordinal) && (number < 0 || number > 1))
+                {
+                    return $"'{value}' is not a number between 0 and 1.";
+                }
+                return null;
             case PropertyKind.Bool:
                 return bool.TryParse(value, out _) ? null : $"'{value}' is not True or False.";
             case PropertyKind.Enum:
@@ -381,6 +394,12 @@ public static class PropertyCatalog
             default:
                 return null;
         }
+    }
+
+    private static bool IsBindingExpression(string value)
+    {
+        string trimmed = value.Trim();
+        return trimmed.StartsWith("{Binding", StringComparison.Ordinal) && trimmed.EndsWith('}');
     }
 
     private static bool IsValidColor(string value)

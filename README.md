@@ -15,12 +15,13 @@ Licence: **DILLIGAF** (see [LICENSE](LICENSE))
 - Live layout canvas for MAUI `ContentPage` XAML. It shows project images from `Resources/Images`.
 - MAUI-only toolbox with 48 controls and layouts.
 - Free placement on the canvas. Drag a control from the toolbox to a point on the screen, or drag a selected control to move it. The position writes to the `.xaml` file as `TranslationX` and `TranslationY`, or as `AbsoluteLayout.LayoutBounds` inside an `AbsoluteLayout`.
-- Property grid with validation for the selected control.
+- Property grid with validation for the selected control. `BindingContext` and `Resources` are available on all controls, including the base page. Each bindable property shows both a value box and a **Binding** box. A binding such as `{Binding Progress}` writes to the XAML file and adds a typed property to the code-behind. `Progress` accepts a binding or a number from 0 to 1.
 - `Command` and `CommandParameter` boxes for controls that use them (`Button`, `ImageButton`, `SearchBar`, and `RefreshView`).
-- **Events and Animation** tab for the selected control. It shows an Animation section with all MAUI `ViewExtensions` animations (FadeTo, TranslateTo, RotateTo, RotateXTo, RotateYTo, ScaleTo, ScaleXTo, ScaleYTo, RelScaleTo, RelRotateTo, LayoutTo, CancelAnimations), duration, easing, and a canvas Preview button. Below it are `Clicked`, `Command`, `CommandParameter`, and other event rows. A removed event or command row stays visible and empty.
-- Code-behind boilerplate in the `.xaml.cs` file for events and commands. The designer adds handler methods and `ICommand` properties in a marked block. The designer removes them when the event or command is removed.
+- **Events and Animation** tab for the selected control. It shows `Clicked`, `Command`, `CommandParameter`, and other event rows, then an Animation section with all MAUI `ViewExtensions` animations (FadeTo, TranslateTo, RotateTo, RotateXTo, RotateYTo, ScaleTo, ScaleXTo, ScaleYTo, RelScaleTo, RelRotateTo, LayoutTo, CancelAnimations), duration, easing, and a canvas Preview button. Empty boxes start empty and show only values from the XAML file. A removed event or command row stays visible and empty.
+- Code-behind boilerplate in the `.xaml.cs` file for events, commands, and property bindings. The designer adds handler methods, `ICommand` properties, and typed binding properties in a marked block. The designer removes them when the event, command, or binding is removed.
 - Inspector tabs in this order: **Outline**, **Properties**, **Events and Animation**, **XAML**. The **XAML** tab shows read-only XAML for the current state.
 - Changes write back to the `.xaml` file automatically. Undo, redo, delete, and the Save button are still available.
+- Selecting a XAML file opens the designer by default in both IDEs. The **Settings** page has **Show designer when a XAML file is selected** (on) and **Open plain XAML file** (on, so the order is XAML then designer). In Rider: **Settings > Tools > MAUI Designer**. In Visual Studio: **Tools > Options > MAUI Designer > General**.
 - Implicit MAUI namespaces are supported (`x:Class` without an `xmlns` line).
 
 ## Requirements
@@ -119,7 +120,7 @@ The Rider build needs Rider at `/Applications/Rider.app` (macOS) or set
 
 ## Tests and coverage
 
-The xunit test project is `tests/MauiDesigner.Core.Tests`. It has 249 tests and
+The xunit test project is `tests/MauiDesigner.Core.Tests`. It has 269 tests and
 enforces 100% line coverage for `MauiDesigner.Core` with coverlet.
 
 ```bash

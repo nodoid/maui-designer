@@ -29,8 +29,8 @@ Or double-click `dist/MauiDesigner.Vsix.vsix`.
 ## Checksums
 
 ```text
-d98f7a9b86503def9e486d33508e2f6efb99beec316f0c4c8ad51238ed793362  MauiDesigner.Rider-1.0.0.zip
-dcc9ec261b105625ba31443cf7c3dc14df7cbc8b2e18fc3b93267c75bc7ef257  MauiDesigner.Vsix.vsix
+e869f4fce077edb1486661399ebcdef7073efd316f457e766690b2f65bfbd769  MauiDesigner.Rider-1.0.0.zip
+0894602103a5b8713571a4713e09f67b1185c15e16e7e68128479c9b2473aaea  MauiDesigner.Vsix.vsix
 ```
 
 Run these commands on macOS or Linux to check the packages:

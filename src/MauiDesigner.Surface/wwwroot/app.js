@@ -635,18 +635,18 @@
   };
   const rememberedEvents = new Map();
   const ANIMATIONS = [
-    { name: 'FadeTo', target: 'Opacity', placeholder: '0.5', hint: 'Target opacity from 0 to 1.' },
-    { name: 'TranslateTo', target: 'X, Y', placeholder: '0, 100', hint: 'Target X and Y offset in pixels.' },
-    { name: 'RotateTo', target: 'Degrees', placeholder: '45', hint: 'Target Z rotation in degrees.' },
-    { name: 'RotateXTo', target: 'Degrees', placeholder: '45', hint: 'Target X rotation in degrees.' },
-    { name: 'RotateYTo', target: 'Degrees', placeholder: '45', hint: 'Target Y rotation in degrees.' },
-    { name: 'ScaleTo', target: 'Scale', placeholder: '1.5', hint: 'Target scale factor.' },
-    { name: 'ScaleXTo', target: 'Scale X', placeholder: '1.5', hint: 'Target X scale factor.' },
-    { name: 'ScaleYTo', target: 'Scale Y', placeholder: '1.5', hint: 'Target Y scale factor.' },
-    { name: 'RelScaleTo', target: 'Scale change', placeholder: '0.5', hint: 'Relative scale change.' },
-    { name: 'RelRotateTo', target: 'Degree change', placeholder: '90', hint: 'Relative rotation change in degrees.' },
-    { name: 'LayoutTo', target: 'X, Y, Width, Height', placeholder: '0, 0, 200, 80', hint: 'Target bounds in pixels.' },
-    { name: 'CancelAnimations', target: '', placeholder: '', hint: 'Stop animations and reset the preview.' },
+    { name: 'FadeTo', target: 'Opacity', hint: 'Target opacity from 0 to 1.' },
+    { name: 'TranslateTo', target: 'X, Y', hint: 'Target X and Y offset in pixels, for example 0, 100.' },
+    { name: 'RotateTo', target: 'Degrees', hint: 'Target Z rotation in degrees.' },
+    { name: 'RotateXTo', target: 'Degrees', hint: 'Target X rotation in degrees.' },
+    { name: 'RotateYTo', target: 'Degrees', hint: 'Target Y rotation in degrees.' },
+    { name: 'ScaleTo', target: 'Scale', hint: 'Target scale factor.' },
+    { name: 'ScaleXTo', target: 'Scale X', hint: 'Target X scale factor.' },
+    { name: 'ScaleYTo', target: 'Scale Y', hint: 'Target Y scale factor.' },
+    { name: 'RelScaleTo', target: 'Scale change', hint: 'Relative scale change, for example 0.5.' },
+    { name: 'RelRotateTo', target: 'Degree change', hint: 'Relative rotation change in degrees, for example 90.' },
+    { name: 'LayoutTo', target: 'X, Y, Width, Height', hint: 'Target bounds in pixels, for example 0, 0, 200, 80.' },
+    { name: 'CancelAnimations', target: '', hint: 'Stop animations and reset the preview.' },
   ];
   const EASINGS = ['Linear', 'SinIn', 'SinOut', 'SinInOut', 'CubicIn', 'CubicOut', 'CubicInOut', 'BounceIn', 'BounceOut', 'SpringIn', 'SpringOut'];
   const EASING_CSS = {
@@ -655,10 +655,10 @@
     CubicInOut: 'cubic-bezier(0.65, 0, 0.35, 1)', BounceIn: 'cubic-bezier(0.36, 0, 0.66, -0.56)', BounceOut: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
     SpringIn: 'cubic-bezier(0.5, 0, 0.75, 0)', SpringOut: 'cubic-bezier(0.22, 1, 0.36, 1)',
   };
-  let animationChoice = 'FadeTo';
+  let animationChoice = '';
   let animationTarget = '';
-  let animationDuration = '250';
-  let animationEasing = 'CubicInOut';
+  let animationDuration = '';
+  let animationEasing = '';
 
   function isCommandName(name) {
     return name.endsWith('Command') || name.endsWith('CommandParameter');
@@ -670,20 +670,26 @@
   }
 
   function renderAnimationPreview(node, animation, target, duration, easing) {
-    renderCanvas();
-    const el = surface.querySelector(`.el[data-id="${node.id}"]`);
-    if (!el) return;
+    if (!animation) {
+      showToast('Select an animation');
+      return;
+    }
     if (animation.name === 'CancelAnimations') {
+      renderCanvas();
       showToast('Animations cancelled', true);
       return;
     }
 
-    const raw = target.trim() || animation.placeholder;
+    const raw = target.trim();
     const values = animationNumbers(raw, animation.name === 'TranslateTo' || animation.name === 'LayoutTo' ? (animation.name === 'LayoutTo' ? 4 : 2) : 1);
     if (!values) {
       showToast(`Enter ${animation.target} for ${animation.name}`);
       return;
     }
+
+    renderCanvas();
+    const el = surface.querySelector(`.el[data-id="${node.id}"]`);
+    if (!el) return;
 
     const ms = Math.max(0, Number.parseFloat(duration) || 250);
     const cssEase = EASING_CSS[easing] || 'ease';
@@ -726,20 +732,22 @@
     header.textContent = 'Animation';
     box.appendChild(header);
 
-    const choice = ANIMATIONS.find((item) => item.name === animationChoice) || ANIMATIONS[0];
     const animationRow = document.createElement('div');
     animationRow.className = 'prop-row';
     const animationLabel = document.createElement('label');
     animationLabel.textContent = 'Animation';
     animationRow.appendChild(animationLabel);
     const animationSelect = document.createElement('select');
+    const blankAnimation = document.createElement('option');
+    blankAnimation.value = '';
+    animationSelect.appendChild(blankAnimation);
     for (const item of ANIMATIONS) {
       const option = document.createElement('option');
       option.value = item.name;
       option.textContent = item.name;
       animationSelect.appendChild(option);
     }
-    animationSelect.value = choice.name;
+    animationSelect.value = animationChoice;
     animationRow.appendChild(animationSelect);
     box.appendChild(animationRow);
 
@@ -772,6 +780,9 @@
     easingLabel.textContent = 'Easing';
     easingRow.appendChild(easingLabel);
     const easingSelect = document.createElement('select');
+    const blankEasing = document.createElement('option');
+    blankEasing.value = '';
+    easingSelect.appendChild(blankEasing);
     for (const easing of EASINGS) {
       const option = document.createElement('option');
       option.value = easing;
@@ -786,11 +797,10 @@
     hint.className = 'animation-hint';
     box.appendChild(hint);
     const syncAnimation = () => {
-      const current = ANIMATIONS.find((item) => item.name === animationSelect.value) || ANIMATIONS[0];
-      targetLabel.textContent = current.target || 'Target';
-      targetInput.disabled = !current.target;
-      targetInput.placeholder = current.placeholder;
-      hint.textContent = current.hint;
+      const current = ANIMATIONS.find((item) => item.name === animationSelect.value);
+      targetLabel.textContent = current && current.target ? current.target : 'Target';
+      targetInput.disabled = !current || !current.target;
+      hint.textContent = current ? current.hint : 'Select an animation.';
     };
     syncAnimation();
 
@@ -810,7 +820,7 @@
     previewButton.className = 'primary';
     previewButton.textContent = 'Preview';
     previewButton.addEventListener('click', () => {
-      const current = ANIMATIONS.find((item) => item.name === animationSelect.value) || ANIMATIONS[0];
+      const current = ANIMATIONS.find((item) => item.name === animationSelect.value);
       renderAnimationPreview(node, current, targetInput.value, durationInput.value, easingSelect.value);
     });
     const resetButton = document.createElement('button');
@@ -828,7 +838,6 @@
     info.className = 'selection-info';
     info.innerHTML = `<strong>${escapeHtml(node.typeName)}</strong>${node.name ? ' · ' + escapeHtml(node.name) : ''}`;
     box.appendChild(info);
-    renderAnimationSection(box, node);
     const header = document.createElement('div');
     header.className = 'prop-category';
     header.textContent = 'Events and commands';
@@ -867,26 +876,26 @@
       empty.className = 'event-empty';
       empty.textContent = 'No events or commands on this element.';
       box.appendChild(empty);
-      return;
+    } else {
+      for (const [name, value] of rows) {
+        const row = document.createElement('div');
+        row.className = 'prop-row event-row';
+        const label = document.createElement('label');
+        label.textContent = name;
+        label.title = name;
+        row.appendChild(label);
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = value;
+        input.addEventListener('change', () => {
+          sendControl('/api/property', { elementId: node.id, name, value: input.value.trim() });
+        });
+        blurOnEnter(input);
+        row.appendChild(input);
+        box.appendChild(row);
+      }
     }
-    for (const [name, value] of rows) {
-      const row = document.createElement('div');
-      row.className = 'prop-row event-row';
-      const label = document.createElement('label');
-      label.textContent = name;
-      label.title = name;
-      row.appendChild(label);
-      const input = document.createElement('input');
-      input.type = 'text';
-      input.value = value;
-      input.placeholder = 'Handler or command';
-      input.addEventListener('change', () => {
-        sendControl('/api/property', { elementId: node.id, name, value: input.value.trim() });
-      });
-      blurOnEnter(input);
-      row.appendChild(input);
-      box.appendChild(row);
-    }
+    renderAnimationSection(box, node);
   }
 
   function createPropertyRow(node, descriptor) {
@@ -897,13 +906,21 @@
     label.title = descriptor.name;
     row.appendChild(label);
 
-    const value = node.properties[descriptor.name] ?? descriptor.defaultValue ?? '';
-    let input;
+    const rawValue = node.properties[descriptor.name] ?? descriptor.defaultValue ?? '';
+    const isBinding = /^\{Binding\b/.test(String(rawValue).trim());
+    const bindingValue = isBinding ? String(rawValue).trim() : '';
+    const value = isBinding ? '' : rawValue;
+    const fields = document.createElement('div');
+    fields.className = 'prop-fields';
+    row.appendChild(fields);
 
+    let input;
+    let valueControl;
     if (descriptor.kind === 'Bool') {
       input = document.createElement('input');
       input.type = 'checkbox';
       input.checked = value === 'True';
+      valueControl = input;
     } else if (descriptor.kind === 'Enum') {
       input = document.createElement('select');
       const options = descriptor.enumValues || [];
@@ -920,11 +937,13 @@
         input.appendChild(element);
       }
       input.value = value;
+      valueControl = input;
     } else if (descriptor.kind === 'Number') {
       input = document.createElement('input');
       input.type = 'number';
       input.step = 'any';
       input.value = value;
+      valueControl = input;
     } else if (descriptor.kind === 'Color') {
       input = document.createElement('input');
       input.type = 'text';
@@ -933,26 +952,52 @@
       wrap.className = 'prop-value';
       const swatch = document.createElement('span');
       swatch.className = 'prop-swatch';
-      swatch.style.background = cssColor(value);
+      swatch.style.background = cssColor(value || descriptor.defaultValue || '');
       wrap.appendChild(swatch);
       wrap.appendChild(input);
-      row.appendChild(wrap);
-      input.addEventListener('change', () => sendControl('/api/property', { elementId: node.id, name: descriptor.name, value: input.value.trim() }));
-      blurOnEnter(input);
-      return row;
+      valueControl = wrap;
     } else {
       input = document.createElement('input');
       input.type = 'text';
       input.value = value;
       input.placeholder = descriptor.defaultValue || '';
+      valueControl = input;
     }
+    fields.appendChild(valueControl);
 
-    row.appendChild(input);
+    const bindingLine = document.createElement('div');
+    bindingLine.className = 'binding-line';
+    const bindingLabel = document.createElement('span');
+    bindingLabel.className = 'binding-label';
+    bindingLabel.textContent = 'Binding';
+    bindingLine.appendChild(bindingLabel);
+    const bindingInput = document.createElement('input');
+    bindingInput.type = 'text';
+    bindingInput.className = 'binding-input';
+    bindingInput.value = bindingValue;
+    bindingInput.title = `Binding for ${descriptor.name}, for example {Binding ${descriptor.name}}`;
+    bindingLine.appendChild(bindingInput);
+    fields.appendChild(bindingLine);
+
+    const literalValue = () => input.type === 'checkbox'
+      ? (input.checked ? 'True' : 'False')
+      : input.value.trim();
+
     input.addEventListener('change', () => {
-      const newValue = descriptor.kind === 'Bool' ? (input.checked ? 'True' : 'False') : input.value.trim();
-      sendControl('/api/property', { elementId: node.id, name: descriptor.name, value: newValue });
+      bindingInput.value = '';
+      sendControl('/api/property', { elementId: node.id, name: descriptor.name, value: literalValue() });
+    });
+    bindingInput.addEventListener('change', () => {
+      let valueText = bindingInput.value.trim();
+      if (valueText && !valueText.startsWith('{')) valueText = '{Binding ' + valueText + '}';
+      sendControl('/api/property', {
+        elementId: node.id,
+        name: descriptor.name,
+        value: valueText || literalValue(),
+      });
     });
     blurOnEnter(input);
+    blurOnEnter(bindingInput);
     return row;
   }
 

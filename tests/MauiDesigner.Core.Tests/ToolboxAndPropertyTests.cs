@@ -154,6 +154,40 @@ public class PropertyCatalogTests
     }
 
     [Theory]
+    [InlineData("{Binding IsBusy}", true)]
+    [InlineData("  {Binding Path=IsBusy}  ", true)]
+    [InlineData("{Binding IsBusy", false)]
+    public void Validate_IsBool_AllowsBindingExpression(string value, bool valid)
+    {
+        PropertyDescriptor descriptor = new("IsVisible", PropertyKind.Bool, "", "Cat");
+        Assert.Equal(valid ? null : $"'{value}' is not True or False.", PropertyCatalog.Validate(descriptor, value));
+    }
+
+    [Theory]
+    [InlineData("{Binding Progress}", true, null)]
+    [InlineData("0", true, null)]
+    [InlineData("1", true, null)]
+    [InlineData("0.5", true, null)]
+    [InlineData("-0.1", false, "'-0.1' is not a number between 0 and 1.")]
+    [InlineData("1.1", false, "'1.1' is not a number between 0 and 1.")]
+    [InlineData("abc", false, "'abc' is not a number.")]
+    public void Validate_Progress_AllowsBindingOrNumberBetweenZeroAndOne(string value, bool valid, string? expected)
+    {
+        PropertyDescriptor descriptor = new("Progress", PropertyKind.Number, "0.5", "Behavior");
+        Assert.Equal(valid ? null : expected, PropertyCatalog.Validate(descriptor, value));
+    }
+
+    [Fact]
+    public void Validate_AnyProperty_AllowsBindingExpression()
+    {
+        PropertyDescriptor number = new("WidthRequest", PropertyKind.Number, "", "Cat");
+        PropertyDescriptor color = new("BackgroundColor", PropertyKind.Color, "", "Cat");
+        Assert.Null(PropertyCatalog.Validate(number, "{Binding Width}"));
+        Assert.Null(PropertyCatalog.Validate(color, "{Binding Background}"));
+        Assert.Equal("'{Binding Width' is not a number.", PropertyCatalog.Validate(number, "{Binding Width"));
+    }
+
+    [Theory]
     [InlineData("Center", true)]
     [InlineData("center", true)]
     [InlineData("Middle", false)]
@@ -236,6 +270,16 @@ public class PropertyCatalogTests
         {
             IReadOnlyList<PropertyDescriptor> properties = PropertyCatalog.GetProperties(item.TypeName);
             Assert.Contains(properties, p => p.Name == "WidthRequest");
+            Assert.Contains(properties, p => p.Name == "BindingContext");
+            Assert.Contains(properties, p => p.Name == "Resources");
         }
+    }
+
+    [Fact]
+    public void GetProperties_BasePage_HasBindingContextAndResources()
+    {
+        IReadOnlyList<PropertyDescriptor> properties = PropertyCatalog.GetProperties("ContentPage");
+        Assert.Contains(properties, p => p.Name == "BindingContext" && p.Kind == PropertyKind.String);
+        Assert.Contains(properties, p => p.Name == "Resources" && p.Kind == PropertyKind.String);
     }
 }

@@ -20,6 +20,12 @@
                     factoryClass="com.paulfjohnson.mauidesigner.MauiDesignerToolWindowFactory"
                     canCloseContents="false" />
         <editorNotificationProvider implementation="com.paulfjohnson.mauidesigner.MauiDesignerEditorNotificationProvider" />
+        <applicationService serviceImplementation="com.paulfjohnson.mauidesigner.MauiDesignerSettings" />
+        <applicationConfigurable parentId="tools"
+                                 id="com.paulfjohnson.mauidesigner.settings"
+                                 displayName="MAUI Designer"
+                                 instance="com.paulfjohnson.mauidesigner.MauiDesignerConfigurable" />
+        <postStartupActivity implementation="com.paulfjohnson.mauidesigner.MauiDesignerStartupActivity" />
     </extensions>
 
     <actions>

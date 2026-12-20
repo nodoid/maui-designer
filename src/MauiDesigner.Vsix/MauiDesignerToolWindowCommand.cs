@@ -64,7 +64,12 @@ namespace PaulFJohnson.MauiDesigner
     /// <summary>Finds the active document or selected Solution Explorer item when it is a XAML file.</summary>
     internal static class ActiveXamlFile
     {
-        public static string Find()
+        internal static bool IsXamlFile(string path)
+        {
+            return IsXaml(path);
+        }
+
+        public static string FindActiveDocument()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             IVsMonitorSelection monitor = Package.GetGlobalService(typeof(SVsShellMonitorSelection)) as IVsMonitorSelection;
@@ -80,6 +85,24 @@ namespace PaulFJohnson.MauiDesigner
                 && IsXaml(documentPath))
             {
                 return documentPath;
+            }
+
+            return null;
+        }
+
+        public static string Find()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            string activeDocument = FindActiveDocument();
+            if (activeDocument != null)
+            {
+                return activeDocument;
+            }
+
+            IVsMonitorSelection monitor = Package.GetGlobalService(typeof(SVsShellMonitorSelection)) as IVsMonitorSelection;
+            if (monitor == null)
+            {
+                return null;
             }
 
             IntPtr hierarchyPointer;
@@ -115,7 +138,7 @@ namespace PaulFJohnson.MauiDesigner
             return null;
         }
 
-        private static bool IsXaml(string path)
+        internal static bool IsXaml(string path)
         {
             return !string.IsNullOrEmpty(path) && path.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase);
         }

@@ -67,6 +67,52 @@ public class CodeBehindGeneratorTests : IDisposable
     }
 
     [Theory]
+    [InlineData(null, null)]
+    [InlineData("{Binding Progress}", "Progress")]
+    [InlineData("{Binding Path=Title, Mode=OneWay}", "Title")]
+    [InlineData("{Binding Source={x:Reference vm}, Path=Title}", null)]
+    [InlineData("{Binding RelativeSource={RelativeSource Self}}", null)]
+    [InlineData("{StaticResource Foo}", null)]
+    [InlineData("0.5", null)]
+    public void ExtractBindingPath_HandlesValues(string? value, string? expected)
+    {
+        Assert.Equal(expected, CodeBehindGenerator.ExtractBindingPath(value));
+    }
+
+    [Fact]
+    public void Generate_AddsAndRemovesCodeBehindPropertiesForBindings()
+    {
+        const string boundXaml = """
+            <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" x:Class="Test.MainPage">
+                <VerticalStackLayout>
+                    <ProgressBar Progress="{Binding ProgressValue}" />
+                    <CheckBox IsChecked="{Binding IsDone}" />
+                    <Label Text="{Binding Title}" TextColor="{Binding TitleColor}" Margin="{Binding LabelMargin}" />
+                    <Label Text="{Binding Title}" />
+                    <Image Source="{Binding ImageSource}" />
+                </VerticalStackLayout>
+            </ContentPage>
+            """;
+        DesignerDocument document = CreateDocument("Bindings", boundXaml, BaseCode);
+        Assert.True(CodeBehindGenerator.Generate(document));
+        string code = ReadCode(document);
+        Assert.Contains("public double ProgressValue { get; set; }", code);
+        Assert.Contains("public bool IsDone { get; set; }", code);
+        Assert.Contains("public string Title { get; set; } = string.Empty;", code);
+        Assert.Contains("public Microsoft.Maui.Graphics.Color TitleColor { get; set; }", code);
+        Assert.Contains("public Microsoft.Maui.Thickness LabelMargin { get; set; }", code);
+        Assert.Contains("public Microsoft.Maui.Controls.ImageSource ImageSource { get; set; }", code);
+        Assert.Equal(1, CountOccurrences(code, "public string Title"));
+
+        XamlElement progress = document.Document.Root.Children[0].Children[0];
+        progress.SetAttribute("Progress", "0.5");
+        Assert.True(CodeBehindGenerator.Generate(document));
+        code = ReadCode(document);
+        Assert.DoesNotContain("ProgressValue", code);
+        Assert.Contains("public bool IsDone { get; set; }", code);
+    }
+
+    [Theory]
     [InlineData(null, "OnClick", null)]
     [InlineData("Clicked", null, null)]
     [InlineData("Clicked", "  ", null)]

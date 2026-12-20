@@ -3,10 +3,7 @@ package com.paulfjohnson.mauidesigner;
 import com.intellij.openapi.Disposable;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.fileEditor.FileEditorManager;
-import com.intellij.openapi.fileEditor.FileEditorManagerEvent;
-import com.intellij.openapi.fileEditor.FileEditorManagerListener;
 import com.intellij.openapi.project.Project;
-import org.jetbrains.annotations.NotNull;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.ui.components.JBLabel;
 import com.intellij.ui.jcef.JBCefApp;
@@ -50,16 +47,6 @@ public final class MauiDesignerPanel extends JPanel implements Disposable {
         placeholder.add(new JBLabel("Open a .xaml file and choose Tools | Open MAUI Designer."), BorderLayout.NORTH);
         browserHost.add(placeholder, BorderLayout.CENTER);
         add(browserHost, BorderLayout.CENTER);
-
-        project.getMessageBus().connect(this).subscribe(FileEditorManagerListener.FILE_EDITOR_MANAGER, new FileEditorManagerListener() {
-            @Override
-            public void selectionChanged(@NotNull FileEditorManagerEvent event) {
-                VirtualFile file = event.getNewFile();
-                if (MauiDesignerToolWindowFactory.isXaml(file)) {
-                    openFile(file.getPath());
-                }
-            }
-        });
     }
 
     public void openFile(String path) {

@@ -1,11 +1,12 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using MauiDesigner.Core.Document;
+using MauiDesigner.Core.Properties;
 using MauiDesigner.Core.Xaml;
 
 namespace MauiDesigner.Core.CodeGen;
 
-/// <summary>Generates and removes code-behind boilerplate for designer events and commands.</summary>
+/// <summary>Generates and removes code-behind boilerplate for designer events, commands, and bindings.</summary>
 public static class CodeBehindGenerator
 {
     public const string StartMarker = "// <MAUI Designer generated>";
@@ -64,6 +65,45 @@ public static class CodeBehindGenerator
         }
 
         return _identifier.IsMatch(candidate) ? candidate : null;
+    }
+
+    public static string? ExtractBindingPath(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        string candidate = value.Trim();
+        if (!candidate.StartsWith('{') || !candidate.EndsWith('}'))
+        {
+            return null;
+        }
+
+        string inner = candidate[1..^1].Trim();
+        if (!inner.StartsWith("Binding", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        inner = inner["Binding".Length..].Trim();
+        if (inner.StartsWith("Path=", StringComparison.Ordinal))
+        {
+            inner = inner["Path=".Length..].Trim();
+        }
+        else if (inner.StartsWith("Source=", StringComparison.Ordinal)
+            || inner.StartsWith("RelativeSource=", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        int end = inner.IndexOfAny([',', ' ', '=']);
+        if (end >= 0)
+        {
+            inner = inner[..end];
+        }
+
+        return _identifier.IsMatch(inner) ? inner : null;
     }
 
     public static string? ExtractEventHandlerName(string? eventName, string? value)
@@ -254,6 +294,14 @@ public static class CodeBehindGenerator
                 {
                     members.Add(BuildEventHandlerMember(handlerName));
                 }
+                else
+                {
+                    string? bindingPath = ExtractBindingPath(value);
+                    if (bindingPath is not null && seen.Add(bindingPath) && !HasExistingMember(code, bindingPath, eventHandler: false))
+                    {
+                        members.Add(BuildBindingMember(bindingPath, BindingType(PropertyCatalog.GetProperty(element.LocalName, name))));
+                    }
+                }
             }
         }
 
@@ -289,6 +337,26 @@ public static class CodeBehindGenerator
             + "{\n"
             + "    // Add the event handler logic here.\n"
             + "}";
+    }
+
+    private static string BuildBindingMember(string name, string type)
+    {
+        return type == "string"
+            ? $"public string {name} {{ get; set; }} = string.Empty;"
+            : $"public {type} {name} {{ get; set; }}";
+    }
+
+    private static string BindingType(PropertyDescriptor? descriptor)
+    {
+        return descriptor?.Kind switch
+        {
+            PropertyKind.Number => "double",
+            PropertyKind.Bool => "bool",
+            PropertyKind.Color => "Microsoft.Maui.Graphics.Color",
+            PropertyKind.Thickness => "Microsoft.Maui.Thickness",
+            PropertyKind.ImageSource => "Microsoft.Maui.Controls.ImageSource",
+            _ => "string",
+        };
     }
 
     private static string BuildBlock(List<string> members, string indent)
